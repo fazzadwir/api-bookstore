@@ -1,0 +1,2759 @@
+<!-- Buku — Bookstore Admin -->
+<!DOCTYPE html><html lang="id" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Buku — Bookstore Admin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#0d1117',
+        'surface-panel': '#161b22',
+        'surface-hover': '#1f242c',
+        'on-surface': '#e6edf3',
+        'on-surface-muted': '#9198a1',
+        'border-subtle': '#30363d',
+        'primary': '#238636',
+        'primary-hover': '#2ea043',
+        'on-primary': '#ffffff',
+        'status-online': '#3fb950',
+        'error': '#da3633',
+        'on-error': '#ffffff',
+        'error-container': '#410003',
+        'on-error-container': '#ffb4ac',
+        'error-text': '#ff897f',
+        'role-admin-bg': '#27193f',
+        'role-admin-text': '#d2a8ff',
+        'role-admin-border': '#8957e5',
+        'scrim': '#010409',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '8px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '400' }],
+        'title-sm': ['15px', { lineHeight: '20px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'mono-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex bg-surface text-on-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Sidebar kiri tetap -->
+    <aside class="w-60 shrink-0 min-h-[1024px] bg-surface-panel border-r border-border-subtle flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-lg p-gutter-md">
+        <!-- Logo teks -->
+        <div class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs">
+          <span class="material-symbols-outlined text-[20px] text-status-online" aria-hidden="true">menu_book</span>
+          <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface tracking-tight">Bookstore Admin</span>
+        </div>
+
+        <!-- Navigasi utama -->
+        <nav aria-label="Navigasi utama" class="flex flex-col gap-gutter-xs">
+          <a href="#buku" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded-sm bg-surface-hover text-on-surface border border-border-subtle transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px] text-on-surface" aria-hidden="true">library_books</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Buku</span>
+          </a>
+          <a href="#customer" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-hover border border-transparent transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">group</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Customer</span>
+          </a>
+          <a href="#user" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-hover border border-transparent transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">manage_accounts</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">User</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Indikator status server -->
+      <div class="p-gutter-md border-t border-border-subtle">
+        <div class="flex items-center gap-gutter-sm px-gutter-sm py-1.5">
+          <!-- COMPONENT: badge-dot -->
+          <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Server online" class="inline-block w-2 h-2 rounded-full bg-status-online shrink-0"></span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Server online</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Area utama -->
+    <main class="flex-1 min-w-0 bg-surface p-page-margin">
+      <div class="max-w-6xl mx-auto flex flex-col gap-gutter-lg">
+        <!-- Header halaman -->
+        <header class="flex items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Buku</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Kelola katalog buku toko</p>
+          </div>
+
+          <!-- COMPONENT: button-with-icon -->
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-sm bg-primary hover:bg-primary-hover text-on-primary border border-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-status-online shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Tambah Buku</span>
+          </button>
+        </header>
+
+        <!-- Tabel katalog buku -->
+        <section aria-label="Daftar katalog buku" class="flex flex-col gap-gutter-md">
+          <!-- COMPONENT: table-standard -->
+          <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="w-full overflow-x-auto rounded-md border border-border-subtle bg-surface-panel">
+            <table class="w-full border-collapse text-left">
+              <thead class="bg-surface-panel border-b border-border-subtle">
+                <tr>
+                  <th scope="col" class="px-gutter-md py-3 text-right font-label text-label-sm text-on-surface-muted w-16">
+                    <span data-design-text-token="label-sm">ID</span>
+                  </th>
+                  <th scope="col" class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted">
+                    <span data-design-text-token="label-sm">Judul</span>
+                  </th>
+                  <th scope="col" class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted">
+                    <span data-design-text-token="label-sm">Penulis</span>
+                  </th>
+                  <th scope="col" class="px-gutter-md py-3 text-right font-label text-label-sm text-on-surface-muted w-36">
+                    <span data-design-text-token="label-sm">Harga</span>
+                  </th>
+                  <th scope="col" class="px-gutter-md py-3 text-right font-label text-label-sm text-on-surface-muted w-28">
+                    <span data-design-text-token="label-sm">Stok</span>
+                  </th>
+                  <th scope="col" class="px-gutter-md py-3 text-right font-label text-label-sm text-on-surface-muted w-24">
+                    <span data-design-text-token="label-sm">Aksi</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border-subtle bg-surface">
+                <!-- Baris 1 -->
+                <tr class="hover:bg-surface-hover transition-colors duration-state-change ease-state-change">
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface-muted tabular-nums">
+                    <span data-design-text-token="body-md">1</span>
+                  </td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface">
+                    <span data-design-text-token="body-md">Laskar Pelangi</span>
+                  </td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted">
+                    <span data-design-text-token="body-md">Andrea Hirata</span>
+                  </td>
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface tabular-nums">
+                    <span data-design-text-token="body-md">Rp85.000</span>
+                  </td>
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface tabular-nums">
+                    <span data-design-text-token="body-md">24</span>
+                  </td>
+                  <td class="px-gutter-md py-3 text-right">
+                    <div class="inline-flex items-center justify-end gap-gutter-xs">
+                      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Edit Laskar Pelangi" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-panel transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-surface-muted">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+                      </button>
+                      <button data-component-id="button-icon-destructive" data-component-type="button" data-component-variant="destructive" type="button" aria-label="Hapus Laskar Pelangi" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-error-text hover:bg-error-container hover:text-on-error-container transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Baris 2 -->
+                <tr class="hover:bg-surface-hover transition-colors duration-state-change ease-state-change">
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface-muted tabular-nums">
+                    <span data-design-text-token="body-md">2</span>
+                  </td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface">
+                    <span data-design-text-token="body-md">Sang Pemimpi</span>
+                  </td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted">
+                    <span data-design-text-token="body-md">Andrea Hirata</span>
+                  </td>
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface tabular-nums">
+                    <span data-design-text-token="body-md">Rp79.000</span>
+                  </td>
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface tabular-nums">
+                    <span data-design-text-token="body-md">15</span>
+                  </td>
+                  <td class="px-gutter-md py-3 text-right">
+                    <div class="inline-flex items-center justify-end gap-gutter-xs">
+                      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Edit Sang Pemimpi" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-panel transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-surface-muted">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+                      </button>
+                      <button data-component-id="button-icon-destructive" data-component-type="button" data-component-variant="destructive" type="button" aria-label="Hapus Sang Pemimpi" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-error-text hover:bg-error-container hover:text-on-error-container transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Baris 3 -->
+                <tr class="hover:bg-surface-hover transition-colors duration-state-change ease-state-change">
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface-muted tabular-nums">
+                    <span data-design-text-token="body-md">3</span>
+                  </td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface">
+                    <span data-design-text-token="body-md">Edensor</span>
+                  </td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted">
+                    <span data-design-text-token="body-md">Andrea Hirata</span>
+                  </td>
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface tabular-nums">
+                    <span data-design-text-token="body-md">Rp79.000</span>
+                  </td>
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface tabular-nums">
+                    <span data-design-text-token="body-md">9</span>
+                  </td>
+                  <td class="px-gutter-md py-3 text-right">
+                    <div class="inline-flex items-center justify-end gap-gutter-xs">
+                      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Edit Edensor" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-panel transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-surface-muted">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+                      </button>
+                      <button data-component-id="button-icon-destructive" data-component-type="button" data-component-variant="destructive" type="button" aria-label="Hapus Edensor" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-error-text hover:bg-error-container hover:text-on-error-container transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Baris 4 -->
+                <tr class="hover:bg-surface-hover transition-colors duration-state-change ease-state-change">
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface-muted tabular-nums">
+                    <span data-design-text-token="body-md">4</span>
+                  </td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface">
+                    <span data-design-text-token="body-md">Bumi Manusia</span>
+                  </td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted">
+                    <span data-design-text-token="body-md">Pramoedya Ananta Toer</span>
+                  </td>
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface tabular-nums">
+                    <span data-design-text-token="body-md">Rp132.000</span>
+                  </td>
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface tabular-nums">
+                    <span data-design-text-token="body-md">12</span>
+                  </td>
+                  <td class="px-gutter-md py-3 text-right">
+                    <div class="inline-flex items-center justify-end gap-gutter-xs">
+                      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Edit Bumi Manusia" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-panel transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-surface-muted">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+                      </button>
+                      <button data-component-id="button-icon-destructive" data-component-type="button" data-component-variant="destructive" type="button" aria-label="Hapus Bumi Manusia" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-error-text hover:bg-error-container hover:text-on-error-container transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Baris 5 -->
+                <tr class="hover:bg-surface-hover transition-colors duration-state-change ease-state-change">
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface-muted tabular-nums">
+                    <span data-design-text-token="body-md">5</span>
+                  </td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface">
+                    <span data-design-text-token="body-md">Anak Semua Bangsa</span>
+                  </td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted">
+                    <span data-design-text-token="body-md">Pramoedya Ananta Toer</span>
+                  </td>
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface tabular-nums">
+                    <span data-design-text-token="body-md">Rp125.000</span>
+                  </td>
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface tabular-nums">
+                    <span data-design-text-token="body-md">7</span>
+                  </td>
+                  <td class="px-gutter-md py-3 text-right">
+                    <div class="inline-flex items-center justify-end gap-gutter-xs">
+                      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Edit Anak Semua Bangsa" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-panel transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-surface-muted">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+                      </button>
+                      <button data-component-id="button-icon-destructive" data-component-type="button" data-component-variant="destructive" type="button" aria-label="Hapus Anak Semua Bangsa" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-error-text hover:bg-error-container hover:text-on-error-container transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Baris 6 -->
+                <tr class="hover:bg-surface-hover transition-colors duration-state-change ease-state-change">
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface-muted tabular-nums">
+                    <span data-design-text-token="body-md">6</span>
+                  </td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface">
+                    <span data-design-text-token="body-md">Cantik Itu Luka</span>
+                  </td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted">
+                    <span data-design-text-token="body-md">Eka Kurniawan</span>
+                  </td>
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface tabular-nums">
+                    <span data-design-text-token="body-md">Rp125.000</span>
+                  </td>
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface tabular-nums">
+                    <span data-design-text-token="body-md">6</span>
+                  </td>
+                  <td class="px-gutter-md py-3 text-right">
+                    <div class="inline-flex items-center justify-end gap-gutter-xs">
+                      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Edit Cantik Itu Luka" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-panel transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-surface-muted">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+                      </button>
+                      <button data-component-id="button-icon-destructive" data-component-type="button" data-component-variant="destructive" type="button" aria-label="Hapus Cantik Itu Luka" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-error-text hover:bg-error-container hover:text-on-error-container transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Baris 7 (Stok 0 -> Badge Habis) -->
+                <tr class="hover:bg-surface-hover transition-colors duration-state-change ease-state-change">
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface-muted tabular-nums">
+                    <span data-design-text-token="body-md">7</span>
+                  </td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface">
+                    <span data-design-text-token="body-md">Lelaki Harimau</span>
+                  </td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted">
+                    <span data-design-text-token="body-md">Eka Kurniawan</span>
+                  </td>
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface tabular-nums">
+                    <span data-design-text-token="body-md">Rp98.000</span>
+                  </td>
+                  <td class="px-gutter-md py-3 text-right">
+                    <!-- COMPONENT: badge-error -->
+                    <span data-component-id="badge-error" data-component-type="badge" data-component-variant="error" role="status" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-error-container text-on-error-container border border-error">
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm">Habis</span>
+                    </span>
+                  </td>
+                  <td class="px-gutter-md py-3 text-right">
+                    <div class="inline-flex items-center justify-end gap-gutter-xs">
+                      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Edit Lelaki Harimau" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-panel transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-surface-muted">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+                      </button>
+                      <button data-component-id="button-icon-destructive" data-component-type="button" data-component-variant="destructive" type="button" aria-label="Hapus Lelaki Harimau" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-error-text hover:bg-error-container hover:text-on-error-container transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Baris 8 -->
+                <tr class="hover:bg-surface-hover transition-colors duration-state-change ease-state-change">
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface-muted tabular-nums">
+                    <span data-design-text-token="body-md">8</span>
+                  </td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface">
+                    <span data-design-text-token="body-md">Ronggeng Dukuh Paruk</span>
+                  </td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted">
+                    <span data-design-text-token="body-md">Ahmad Tohari</span>
+                  </td>
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface tabular-nums">
+                    <span data-design-text-token="body-md">Rp89.000</span>
+                  </td>
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface tabular-nums">
+                    <span data-design-text-token="body-md">11</span>
+                  </td>
+                  <td class="px-gutter-md py-3 text-right">
+                    <div class="inline-flex items-center justify-end gap-gutter-xs">
+                      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Edit Ronggeng Dukuh Paruk" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-panel transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-surface-muted">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+                      </button>
+                      <button data-component-id="button-icon-destructive" data-component-type="button" data-component-variant="destructive" type="button" aria-label="Hapus Ronggeng Dukuh Paruk" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-error-text hover:bg-error-container hover:text-on-error-container transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Baris 9 -->
+                <tr class="hover:bg-surface-hover transition-colors duration-state-change ease-state-change">
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface-muted tabular-nums">
+                    <span data-design-text-token="body-md">9</span>
+                  </td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface">
+                    <span data-design-text-token="body-md">Negeri 5 Menara</span>
+                  </td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted">
+                    <span data-design-text-token="body-md">Ahmad Fuadi</span>
+                  </td>
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface tabular-nums">
+                    <span data-design-text-token="body-md">Rp95.000</span>
+                  </td>
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface tabular-nums">
+                    <span data-design-text-token="body-md">18</span>
+                  </td>
+                  <td class="px-gutter-md py-3 text-right">
+                    <div class="inline-flex items-center justify-end gap-gutter-xs">
+                      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Edit Negeri 5 Menara" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-panel transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-surface-muted">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+                      </button>
+                      <button data-component-id="button-icon-destructive" data-component-type="button" data-component-variant="destructive" type="button" aria-label="Hapus Negeri 5 Menara" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-error-text hover:bg-error-container hover:text-on-error-container transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Baris 10 -->
+                <tr class="hover:bg-surface-hover transition-colors duration-state-change ease-state-change">
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface-muted tabular-nums">
+                    <span data-design-text-token="body-md">10</span>
+                  </td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface">
+                    <span data-design-text-token="body-md">Perahu Kertas</span>
+                  </td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted">
+                    <span data-design-text-token="body-md">Dee Lestari</span>
+                  </td>
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface tabular-nums">
+                    <span data-design-text-token="body-md">Rp105.000</span>
+                  </td>
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface tabular-nums">
+                    <span data-design-text-token="body-md">14</span>
+                  </td>
+                  <td class="px-gutter-md py-3 text-right">
+                    <div class="inline-flex items-center justify-end gap-gutter-xs">
+                      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Edit Perahu Kertas" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-panel transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-surface-muted">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+                      </button>
+                      <button data-component-id="button-icon-destructive" data-component-type="button" data-component-variant="destructive" type="button" aria-label="Hapus Perahu Kertas" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-error-text hover:bg-error-container hover:text-on-error-container transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Pagination -->
+          <nav aria-label="Navigasi halaman tabel" class="flex items-center justify-between gap-gutter-md pt-1">
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted tabular-nums">
+              Halaman 1 dari 2 · 20 data
+            </p>
+
+            <div class="flex items-center gap-gutter-sm">
+              <!-- COMPONENT: select-native -->
+              <label data-component-id="select-native" data-component-type="select" data-component-variant="native" class="inline-flex items-center">
+                <span data-design-text-token="label-sm" class="sr-only font-label text-label-sm">Jumlah per halaman</span>
+                <select class="rounded-sm bg-surface-panel text-on-surface border border-border-subtle px-3 py-1.5 pr-8 font-body text-body-sm focus:outline-none focus:border-on-surface-muted focus:ring-0">
+                  <option value="10" selected data-design-text-token="body-sm" class="bg-surface-panel text-on-surface">10 per halaman</option>
+                  <option value="20" data-design-text-token="body-sm" class="bg-surface-panel text-on-surface">20 per halaman</option>
+                  <option value="50" data-design-text-token="body-sm" class="bg-surface-panel text-on-surface">50 per halaman</option>
+                </select>
+              </label>
+
+              <!-- COMPONENT: button-secondary-disabled -->
+              <button data-component-id="button-secondary-disabled" data-component-type="button" data-component-variant="secondary" type="button" disabled class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-1.5 rounded-sm bg-surface text-on-surface-muted border border-border-subtle cursor-not-allowed">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm">Sebelumnya</span>
+              </button>
+
+              <!-- COMPONENT: button-secondary -->
+              <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-1.5 rounded-sm bg-surface-panel hover:bg-surface-hover text-on-surface border border-border-subtle transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-surface-muted">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm">Berikutnya</span>
+              </button>
+            </div>
+          </nav>
+        </section>
+      </div>
+    </main>
+  </div>
+
+
+</body></html>
+
+<!-- Tambah Buku (Modal) — Bookstore Admin -->
+<!DOCTYPE html><html lang="id" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tambah Buku (Modal) — Bookstore Admin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#0d1117',
+        'surface-panel': '#161b22',
+        'surface-hover': '#1f242c',
+        'on-surface': '#e6edf3',
+        'on-surface-muted': '#9198a1',
+        'border-subtle': '#30363d',
+        'primary': '#238636',
+        'primary-hover': '#2ea043',
+        'on-primary': '#ffffff',
+        'status-online': '#3fb950',
+        'error': '#da3633',
+        'on-error': '#ffffff',
+        'error-container': '#410003',
+        'on-error-container': '#ffb4ac',
+        'error-text': '#ff897f',
+        'role-admin-bg': '#27193f',
+        'role-admin-text': '#d2a8ff',
+        'role-admin-border': '#8957e5',
+        'scrim': '#010409',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '8px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '400' }],
+        'title-sm': ['15px', { lineHeight: '20px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'mono-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="relative min-h-[1024px] flex bg-surface text-on-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Sidebar kiri tetap -->
+    <aside class="w-60 shrink-0 min-h-[1024px] bg-surface-panel border-r border-border-subtle flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-lg p-gutter-md">
+        <div class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs">
+          <span class="material-symbols-outlined text-[20px] text-status-online" aria-hidden="true">menu_book</span>
+          <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface tracking-tight">Bookstore Admin</span>
+        </div>
+
+        <nav aria-label="Navigasi utama" class="flex flex-col gap-gutter-xs">
+          <a href="#buku" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded-sm bg-surface-hover text-on-surface border border-border-subtle">
+            <span class="material-symbols-outlined text-[18px] text-on-surface" aria-hidden="true">library_books</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Buku</span>
+          </a>
+          <a href="#customer" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded-sm text-on-surface-muted border border-transparent">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">group</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Customer</span>
+          </a>
+          <a href="#user" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded-sm text-on-surface-muted border border-transparent">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">manage_accounts</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">User</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-gutter-md border-t border-border-subtle">
+        <div class="flex items-center gap-gutter-sm px-gutter-sm py-1.5">
+          <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Server online" class="inline-block w-2 h-2 rounded-full bg-status-online shrink-0"></span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Server online</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Area utama di belakang modal -->
+    <main class="flex-1 min-w-0 bg-surface p-page-margin" aria-hidden="true">
+      <div class="max-w-6xl mx-auto flex flex-col gap-gutter-lg">
+        <header class="flex items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Buku</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Kelola katalog buku toko</p>
+          </div>
+          <button type="button" tabindex="-1" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-sm bg-primary text-on-primary border border-primary shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Tambah Buku</span>
+          </button>
+        </header>
+
+        <div class="w-full overflow-hidden rounded-md border border-border-subtle bg-surface-panel">
+          <table class="w-full border-collapse text-left">
+            <thead class="bg-surface-panel border-b border-border-subtle">
+              <tr>
+                <th scope="col" class="px-gutter-md py-3 text-right font-label text-label-sm text-on-surface-muted w-16"><span data-design-text-token="label-sm">ID</span></th>
+                <th scope="col" class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted"><span data-design-text-token="label-sm">Judul</span></th>
+                <th scope="col" class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted"><span data-design-text-token="label-sm">Penulis</span></th>
+                <th scope="col" class="px-gutter-md py-3 text-right font-label text-label-sm text-on-surface-muted w-36"><span data-design-text-token="label-sm">Harga</span></th>
+                <th scope="col" class="px-gutter-md py-3 text-right font-label text-label-sm text-on-surface-muted w-28"><span data-design-text-token="label-sm">Stok</span></th>
+                <th scope="col" class="px-gutter-md py-3 text-right font-label text-label-sm text-on-surface-muted w-24"><span data-design-text-token="label-sm">Aksi</span></th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border-subtle bg-surface">
+              <tr>
+                <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface-muted tabular-nums">1</td>
+                <td class="px-gutter-md py-3 font-body text-body-md text-on-surface">Laskar Pelangi</td>
+                <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted">Andrea Hirata</td>
+                <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface tabular-nums">Rp85.000</td>
+                <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface tabular-nums">24</td>
+                <td class="px-gutter-md py-3 text-right">
+                  <span class="material-symbols-outlined text-[18px] text-on-surface-muted">edit</span>
+                </td>
+              </tr>
+              <tr>
+                <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface-muted tabular-nums">2</td>
+                <td class="px-gutter-md py-3 font-body text-body-md text-on-surface">Sang Pemimpi</td>
+                <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted">Andrea Hirata</td>
+                <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface tabular-nums">Rp79.000</td>
+                <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface tabular-nums">15</td>
+                <td class="px-gutter-md py-3 text-right">
+                  <span class="material-symbols-outlined text-[18px] text-on-surface-muted">edit</span>
+                </td>
+              </tr>
+              <tr>
+                <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface-muted tabular-nums">3</td>
+                <td class="px-gutter-md py-3 font-body text-body-md text-on-surface">Edensor</td>
+                <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted">Andrea Hirata</td>
+                <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface tabular-nums">Rp79.000</td>
+                <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface tabular-nums">9</td>
+                <td class="px-gutter-md py-3 text-right">
+                  <span class="material-symbols-outlined text-[18px] text-on-surface-muted">edit</span>
+                </td>
+              </tr>
+              <tr>
+                <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface-muted tabular-nums">4</td>
+                <td class="px-gutter-md py-3 font-body text-body-md text-on-surface">Bumi Manusia</td>
+                <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted">Pramoedya Ananta Toer</td>
+                <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface tabular-nums">Rp132.000</td>
+                <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface tabular-nums">12</td>
+                <td class="px-gutter-md py-3 text-right">
+                  <span class="material-symbols-outlined text-[18px] text-on-surface-muted">edit</span>
+                </td>
+              </tr>
+              <tr>
+                <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface-muted tabular-nums">5</td>
+                <td class="px-gutter-md py-3 font-body text-body-md text-on-surface">Anak Semua Bangsa</td>
+                <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted">Pramoedya Ananta Toer</td>
+                <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface tabular-nums">Rp125.000</td>
+                <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface tabular-nums">7</td>
+                <td class="px-gutter-md py-3 text-right">
+                  <span class="material-symbols-outlined text-[18px] text-on-surface-muted">edit</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <!-- Backdrop gelap + Modal Tambah Buku -->
+    <div class="fixed inset-0 z-40 bg-scrim bg-opacity-75 flex items-center justify-center p-gutter-lg" role="dialog" aria-modal="true" aria-labelledby="modal-tambah-buku-title">
+      <div class="w-full max-w-lg rounded-md bg-surface-panel border border-border-subtle overflow-hidden">
+        <!-- Header modal -->
+        <div class="flex items-center justify-between px-gutter-lg py-gutter-md border-b border-border-subtle">
+          <h2 id="modal-tambah-buku-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Tambah Buku</h2>
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Tutup modal" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-hover transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <!-- Form body -->
+        <form class="flex flex-col gap-gutter-md p-gutter-lg">
+          <!-- Field Judul* dengan error -->
+          <div class="flex flex-col gap-1.5">
+            <label for="buku-judul" class="font-label text-label-sm text-on-surface">
+              <span data-design-text-token="label-sm">Judul<span class="text-error-text">*</span></span>
+            </label>
+            <input id="buku-judul" type="text" placeholder="Masukkan judul buku" aria-invalid="true" aria-describedby="buku-judul-error" class="w-full rounded-sm bg-surface border border-error px-3 py-2 font-body text-body-md text-on-surface placeholder-on-surface-muted focus:outline-none focus:border-error focus:ring-0">
+            <p id="buku-judul-error" data-design-text-token="label-sm" class="font-label text-label-sm text-error-text">Judul wajib diisi</p>
+          </div>
+
+          <!-- Field Penulis* -->
+          <div class="flex flex-col gap-1.5">
+            <label for="buku-penulis" class="font-label text-label-sm text-on-surface">
+              <span data-design-text-token="label-sm">Penulis<span class="text-error-text">*</span></span>
+            </label>
+            <input id="buku-penulis" type="text" placeholder="Masukkan nama penulis" class="w-full rounded-sm bg-surface border border-border-subtle px-3 py-2 font-body text-body-md text-on-surface placeholder-on-surface-muted focus:outline-none focus:border-on-surface-muted focus:ring-0">
+          </div>
+
+          <!-- Grid Harga & Stok -->
+          <div class="grid grid-cols-2 gap-gutter-md">
+            <div class="flex flex-col gap-1.5">
+              <label for="buku-harga" class="font-label text-label-sm text-on-surface">
+                <span data-design-text-token="label-sm">Harga (Rp)<span class="text-error-text">*</span></span>
+              </label>
+              <div class="flex items-stretch rounded-sm border border-border-subtle bg-surface overflow-hidden focus-within:border-on-surface-muted">
+                <span data-design-text-token="body-md" class="inline-flex items-center px-3 bg-surface-panel border-r border-border-subtle font-body text-body-md text-on-surface-muted">Rp</span>
+                <input id="buku-harga" type="number" step="1" min="0" placeholder="85000" class="w-full bg-surface border-0 px-3 py-2 font-body text-body-md text-on-surface placeholder-on-surface-muted tabular-nums focus:outline-none focus:ring-0">
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label for="buku-stok" class="font-label text-label-sm text-on-surface">
+                <span data-design-text-token="label-sm">Stok<span class="text-error-text">*</span></span>
+              </label>
+              <input id="buku-stok" type="number" min="0" step="1" placeholder="0" class="w-full rounded-sm bg-surface border border-border-subtle px-3 py-2 font-body text-body-md text-on-surface placeholder-on-surface-muted tabular-nums focus:outline-none focus:border-on-surface-muted focus:ring-0">
+            </div>
+          </div>
+        </form>
+
+        <!-- Footer modal -->
+        <div class="flex items-center justify-end gap-gutter-sm px-gutter-lg py-gutter-md border-t border-border-subtle bg-surface-panel">
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded-sm bg-surface-panel hover:bg-surface-hover text-on-surface border border-border-subtle transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Batal</span>
+          </button>
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded-sm bg-primary hover:bg-primary-hover text-on-primary border border-primary transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Simpan</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+</body></html>
+
+<!-- Edit Buku (Modal) — Bookstore Admin -->
+<!DOCTYPE html><html lang="id" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Edit Buku (Modal) — Bookstore Admin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#0d1117',
+        'surface-panel': '#161b22',
+        'surface-hover': '#1f242c',
+        'on-surface': '#e6edf3',
+        'on-surface-muted': '#9198a1',
+        'border-subtle': '#30363d',
+        'primary': '#238636',
+        'primary-hover': '#2ea043',
+        'on-primary': '#ffffff',
+        'status-online': '#3fb950',
+        'error': '#da3633',
+        'on-error': '#ffffff',
+        'error-container': '#410003',
+        'on-error-container': '#ffb4ac',
+        'error-text': '#ff897f',
+        'role-admin-bg': '#27193f',
+        'role-admin-text': '#d2a8ff',
+        'role-admin-border': '#8957e5',
+        'scrim': '#010409',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '8px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '400' }],
+        'title-sm': ['15px', { lineHeight: '20px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'mono-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="relative min-h-[1024px] flex bg-surface text-on-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Sidebar kiri tetap -->
+    <aside class="w-60 shrink-0 min-h-[1024px] bg-surface-panel border-r border-border-subtle flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-lg p-gutter-md">
+        <div class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs">
+          <span class="material-symbols-outlined text-[20px] text-status-online" aria-hidden="true">menu_book</span>
+          <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface tracking-tight">Bookstore Admin</span>
+        </div>
+
+        <nav aria-label="Navigasi utama" class="flex flex-col gap-gutter-xs">
+          <a href="#buku" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded-sm bg-surface-hover text-on-surface border border-border-subtle">
+            <span class="material-symbols-outlined text-[18px] text-on-surface" aria-hidden="true">library_books</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Buku</span>
+          </a>
+          <a href="#customer" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded-sm text-on-surface-muted border border-transparent">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">group</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Customer</span>
+          </a>
+          <a href="#user" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded-sm text-on-surface-muted border border-transparent">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">manage_accounts</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">User</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-gutter-md border-t border-border-subtle">
+        <div class="flex items-center gap-gutter-sm px-gutter-sm py-1.5">
+          <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Server online" class="inline-block w-2 h-2 rounded-full bg-status-online shrink-0"></span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Server online</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Area utama di belakang modal -->
+    <main class="flex-1 min-w-0 bg-surface p-page-margin" aria-hidden="true">
+      <div class="max-w-6xl mx-auto flex flex-col gap-gutter-lg">
+        <header class="flex items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Buku</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Kelola katalog buku toko</p>
+          </div>
+          <button type="button" tabindex="-1" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-sm bg-primary text-on-primary border border-primary shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Tambah Buku</span>
+          </button>
+        </header>
+
+        <div class="w-full overflow-hidden rounded-md border border-border-subtle bg-surface-panel">
+          <table class="w-full border-collapse text-left">
+            <thead class="bg-surface-panel border-b border-border-subtle">
+              <tr>
+                <th scope="col" class="px-gutter-md py-3 text-right font-label text-label-sm text-on-surface-muted w-16"><span data-design-text-token="label-sm">ID</span></th>
+                <th scope="col" class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted"><span data-design-text-token="label-sm">Judul</span></th>
+                <th scope="col" class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted"><span data-design-text-token="label-sm">Penulis</span></th>
+                <th scope="col" class="px-gutter-md py-3 text-right font-label text-label-sm text-on-surface-muted w-36"><span data-design-text-token="label-sm">Harga</span></th>
+                <th scope="col" class="px-gutter-md py-3 text-right font-label text-label-sm text-on-surface-muted w-28"><span data-design-text-token="label-sm">Stok</span></th>
+                <th scope="col" class="px-gutter-md py-3 text-right font-label text-label-sm text-on-surface-muted w-24"><span data-design-text-token="label-sm">Aksi</span></th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border-subtle bg-surface">
+              <tr>
+                <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface-muted tabular-nums">1</td>
+                <td class="px-gutter-md py-3 font-body text-body-md text-on-surface">Laskar Pelangi</td>
+                <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted">Andrea Hirata</td>
+                <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface tabular-nums">Rp85.000</td>
+                <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface tabular-nums">24</td>
+                <td class="px-gutter-md py-3 text-right">
+                  <span class="material-symbols-outlined text-[18px] text-on-surface-muted">edit</span>
+                </td>
+              </tr>
+              <tr>
+                <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface-muted tabular-nums">2</td>
+                <td class="px-gutter-md py-3 font-body text-body-md text-on-surface">Sang Pemimpi</td>
+                <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted">Andrea Hirata</td>
+                <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface tabular-nums">Rp79.000</td>
+                <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface tabular-nums">15</td>
+                <td class="px-gutter-md py-3 text-right">
+                  <span class="material-symbols-outlined text-[18px] text-on-surface-muted">edit</span>
+                </td>
+              </tr>
+              <tr>
+                <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface-muted tabular-nums">3</td>
+                <td class="px-gutter-md py-3 font-body text-body-md text-on-surface">Edensor</td>
+                <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted">Andrea Hirata</td>
+                <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface tabular-nums">Rp79.000</td>
+                <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface tabular-nums">9</td>
+                <td class="px-gutter-md py-3 text-right">
+                  <span class="material-symbols-outlined text-[18px] text-on-surface-muted">edit</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <!-- Backdrop gelap + Modal Edit Buku -->
+    <div class="fixed inset-0 z-40 bg-scrim bg-opacity-75 flex items-center justify-center p-gutter-lg" role="dialog" aria-modal="true" aria-labelledby="modal-edit-buku-title">
+      <div class="w-full max-w-lg rounded-md bg-surface-panel border border-border-subtle overflow-hidden">
+        <!-- Header modal -->
+        <div class="flex items-center justify-between px-gutter-lg py-gutter-md border-b border-border-subtle">
+          <h2 id="modal-edit-buku-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Edit Buku</h2>
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Tutup modal" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-hover transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <!-- Form body terisi -->
+        <form class="flex flex-col gap-gutter-md p-gutter-lg">
+          <div class="flex flex-col gap-1.5">
+            <label for="edit-buku-judul" class="font-label text-label-sm text-on-surface">
+              <span data-design-text-token="label-sm">Judul<span class="text-error-text">*</span></span>
+            </label>
+            <input id="edit-buku-judul" type="text" value="Laskar Pelangi" class="w-full rounded-sm bg-surface border border-border-subtle px-3 py-2 font-body text-body-md text-on-surface focus:outline-none focus:border-on-surface-muted focus:ring-0">
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="edit-buku-penulis" class="font-label text-label-sm text-on-surface">
+              <span data-design-text-token="label-sm">Penulis<span class="text-error-text">*</span></span>
+            </label>
+            <input id="edit-buku-penulis" type="text" value="Andrea Hirata" class="w-full rounded-sm bg-surface border border-border-subtle px-3 py-2 font-body text-body-md text-on-surface focus:outline-none focus:border-on-surface-muted focus:ring-0">
+          </div>
+
+          <div class="grid grid-cols-2 gap-gutter-md">
+            <div class="flex flex-col gap-1.5">
+              <label for="edit-buku-harga" class="font-label text-label-sm text-on-surface">
+                <span data-design-text-token="label-sm">Harga (Rp)<span class="text-error-text">*</span></span>
+              </label>
+              <div class="flex items-stretch rounded-sm border border-border-subtle bg-surface overflow-hidden focus-within:border-on-surface-muted">
+                <span data-design-text-token="body-md" class="inline-flex items-center px-3 bg-surface-panel border-r border-border-subtle font-body text-body-md text-on-surface-muted">Rp</span>
+                <input id="edit-buku-harga" type="number" step="1" min="0" value="85000" class="w-full bg-surface border-0 px-3 py-2 font-body text-body-md text-on-surface tabular-nums focus:outline-none focus:ring-0">
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label for="edit-buku-stok" class="font-label text-label-sm text-on-surface">
+                <span data-design-text-token="label-sm">Stok<span class="text-error-text">*</span></span>
+              </label>
+              <input id="edit-buku-stok" type="number" min="0" step="1" value="24" class="w-full rounded-sm bg-surface border border-border-subtle px-3 py-2 font-body text-body-md text-on-surface tabular-nums focus:outline-none focus:border-on-surface-muted focus:ring-0">
+            </div>
+          </div>
+        </form>
+
+        <!-- Footer modal -->
+        <div class="flex items-center justify-end gap-gutter-sm px-gutter-lg py-gutter-md border-t border-border-subtle bg-surface-panel">
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded-sm bg-surface-panel hover:bg-surface-hover text-on-surface border border-border-subtle transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Batal</span>
+          </button>
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded-sm bg-primary hover:bg-primary-hover text-on-primary border border-primary transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Simpan Perubahan</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+</body></html>
+
+<!-- Hapus Buku & Toast — Bookstore Admin -->
+<!DOCTYPE html><html lang="id" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hapus Buku &amp; Toast — Bookstore Admin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#0d1117',
+        'surface-panel': '#161b22',
+        'surface-hover': '#1f242c',
+        'on-surface': '#e6edf3',
+        'on-surface-muted': '#9198a1',
+        'border-subtle': '#30363d',
+        'primary': '#238636',
+        'primary-hover': '#2ea043',
+        'on-primary': '#ffffff',
+        'status-online': '#3fb950',
+        'error': '#da3633',
+        'on-error': '#ffffff',
+        'error-container': '#410003',
+        'on-error-container': '#ffb4ac',
+        'error-text': '#ff897f',
+        'role-admin-bg': '#27193f',
+        'role-admin-text': '#d2a8ff',
+        'role-admin-border': '#8957e5',
+        'scrim': '#010409',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '8px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '400' }],
+        'title-sm': ['15px', { lineHeight: '20px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'mono-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="relative min-h-[1024px] flex bg-surface text-on-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Sidebar kiri tetap -->
+    <aside class="w-60 shrink-0 min-h-[1024px] bg-surface-panel border-r border-border-subtle flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-lg p-gutter-md">
+        <div class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs">
+          <span class="material-symbols-outlined text-[20px] text-status-online" aria-hidden="true">menu_book</span>
+          <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface tracking-tight">Bookstore Admin</span>
+        </div>
+
+        <nav aria-label="Navigasi utama" class="flex flex-col gap-gutter-xs">
+          <a href="#buku" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded-sm bg-surface-hover text-on-surface border border-border-subtle">
+            <span class="material-symbols-outlined text-[18px] text-on-surface" aria-hidden="true">library_books</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Buku</span>
+          </a>
+          <a href="#customer" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded-sm text-on-surface-muted border border-transparent">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">group</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Customer</span>
+          </a>
+          <a href="#user" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded-sm text-on-surface-muted border border-transparent">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">manage_accounts</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">User</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-gutter-md border-t border-border-subtle">
+        <div class="flex items-center gap-gutter-sm px-gutter-sm py-1.5">
+          <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Server online" class="inline-block w-2 h-2 rounded-full bg-status-online shrink-0"></span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Server online</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Area utama di belakang dialog -->
+    <main class="flex-1 min-w-0 bg-surface p-page-margin" aria-hidden="true">
+      <div class="max-w-6xl mx-auto flex flex-col gap-gutter-lg">
+        <header class="flex items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Buku</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Kelola katalog buku toko</p>
+          </div>
+          <button type="button" tabindex="-1" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-sm bg-primary text-on-primary border border-primary shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Tambah Buku</span>
+          </button>
+        </header>
+
+        <div class="w-full overflow-hidden rounded-md border border-border-subtle bg-surface-panel">
+          <table class="w-full border-collapse text-left">
+            <thead class="bg-surface-panel border-b border-border-subtle">
+              <tr>
+                <th scope="col" class="px-gutter-md py-3 text-right font-label text-label-sm text-on-surface-muted w-16"><span data-design-text-token="label-sm">ID</span></th>
+                <th scope="col" class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted"><span data-design-text-token="label-sm">Judul</span></th>
+                <th scope="col" class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted"><span data-design-text-token="label-sm">Penulis</span></th>
+                <th scope="col" class="px-gutter-md py-3 text-right font-label text-label-sm text-on-surface-muted w-36"><span data-design-text-token="label-sm">Harga</span></th>
+                <th scope="col" class="px-gutter-md py-3 text-right font-label text-label-sm text-on-surface-muted w-28"><span data-design-text-token="label-sm">Stok</span></th>
+                <th scope="col" class="px-gutter-md py-3 text-right font-label text-label-sm text-on-surface-muted w-24"><span data-design-text-token="label-sm">Aksi</span></th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border-subtle bg-surface">
+              <tr>
+                <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface-muted tabular-nums">1</td>
+                <td class="px-gutter-md py-3 font-body text-body-md text-on-surface">Laskar Pelangi</td>
+                <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted">Andrea Hirata</td>
+                <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface tabular-nums">Rp85.000</td>
+                <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface tabular-nums">24</td>
+                <td class="px-gutter-md py-3 text-right">
+                  <span class="material-symbols-outlined text-[18px] text-on-surface-muted">edit</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <!-- Backdrop gelap + Dialog Konfirmasi Hapus -->
+    <div class="fixed inset-0 z-40 bg-scrim bg-opacity-75 flex items-center justify-center p-gutter-lg" role="alertdialog" aria-modal="true" aria-labelledby="dialog-hapus-title" aria-describedby="dialog-hapus-desc">
+      <div class="w-full max-w-md rounded-md bg-surface-panel border border-border-subtle overflow-hidden">
+        <div class="p-gutter-lg flex flex-col gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[20px] text-error-text" aria-hidden="true">warning</span>
+            <h2 id="dialog-hapus-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Hapus buku?</h2>
+          </div>
+          <p id="dialog-hapus-desc" data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">
+            Buku &#39;Laskar Pelangi&#39; akan dihapus permanen.
+          </p>
+        </div>
+
+        <div class="flex items-center justify-end gap-gutter-sm px-gutter-lg py-gutter-md border-t border-border-subtle bg-surface-panel">
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded-sm bg-surface-panel hover:bg-surface-hover text-on-surface border border-border-subtle transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Batal</span>
+          </button>
+          <button data-component-id="button-destructive" data-component-type="button" data-component-variant="destructive" type="button" class="inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded-sm bg-error text-on-error border border-error transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Hapus</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast notifikasi di pojok kanan bawah -->
+    <div class="fixed bottom-6 right-6 z-50 flex flex-col gap-gutter-sm w-80" aria-live="polite">
+      <!-- Toast hijau -->
+      <div class="flex items-center gap-gutter-sm px-gutter-md py-3 rounded-md bg-surface-panel border border-status-online" role="status">
+        <span class="material-symbols-outlined text-[18px] text-status-online shrink-0" aria-hidden="true">check_circle</span>
+        <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Buku berhasil ditambahkan</span>
+      </div>
+
+      <!-- Toast merah -->
+      <div class="flex items-center gap-gutter-sm px-gutter-md py-3 rounded-md bg-error-container border border-error" role="alert">
+        <span class="material-symbols-outlined text-[18px] text-error-text shrink-0" aria-hidden="true">error</span>
+        <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-error-container">Gagal menyimpan: title wajib diisi</span>
+      </div>
+    </div>
+  </div>
+
+
+</body></html>
+
+<!-- Customer — Bookstore Admin -->
+<!DOCTYPE html><html lang="id" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customer — Bookstore Admin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#0d1117',
+        'surface-panel': '#161b22',
+        'surface-hover': '#1f242c',
+        'on-surface': '#e6edf3',
+        'on-surface-muted': '#9198a1',
+        'border-subtle': '#30363d',
+        'primary': '#238636',
+        'primary-hover': '#2ea043',
+        'on-primary': '#ffffff',
+        'status-online': '#3fb950',
+        'error': '#da3633',
+        'on-error': '#ffffff',
+        'error-container': '#410003',
+        'on-error-container': '#ffb4ac',
+        'error-text': '#ff897f',
+        'role-admin-bg': '#27193f',
+        'role-admin-text': '#d2a8ff',
+        'role-admin-border': '#8957e5',
+        'scrim': '#010409',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '8px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '400' }],
+        'title-sm': ['15px', { lineHeight: '20px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'mono-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex bg-surface text-on-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Sidebar kiri tetap -->
+    <aside class="w-60 shrink-0 min-h-[1024px] bg-surface-panel border-r border-border-subtle flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-lg p-gutter-md">
+        <div class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs">
+          <span class="material-symbols-outlined text-[20px] text-status-online" aria-hidden="true">menu_book</span>
+          <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface tracking-tight">Bookstore Admin</span>
+        </div>
+
+        <nav aria-label="Navigasi utama" class="flex flex-col gap-gutter-xs">
+          <a href="#buku" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-hover border border-transparent transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">library_books</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Buku</span>
+          </a>
+          <a href="#customer" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded-sm bg-surface-hover text-on-surface border border-border-subtle transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px] text-on-surface" aria-hidden="true">group</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Customer</span>
+          </a>
+          <a href="#user" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-hover border border-transparent transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">manage_accounts</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">User</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-gutter-md border-t border-border-subtle">
+        <div class="flex items-center gap-gutter-sm px-gutter-sm py-1.5">
+          <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Server online" class="inline-block w-2 h-2 rounded-full bg-status-online shrink-0"></span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Server online</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Area utama -->
+    <main class="flex-1 min-w-0 bg-surface p-page-margin">
+      <div class="max-w-6xl mx-auto flex flex-col gap-gutter-lg">
+        <!-- Header halaman -->
+        <header class="flex items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Customer</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Data pembeli toko</p>
+          </div>
+
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-sm bg-primary hover:bg-primary-hover text-on-primary border border-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-status-online shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Tambah Customer</span>
+          </button>
+        </header>
+
+        <!-- Tabel Customer -->
+        <section aria-label="Daftar customer" class="flex flex-col gap-gutter-md">
+          <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="w-full overflow-x-auto rounded-md border border-border-subtle bg-surface-panel">
+            <table class="w-full border-collapse text-left">
+              <thead class="bg-surface-panel border-b border-border-subtle">
+                <tr>
+                  <th scope="col" class="px-gutter-md py-3 text-right font-label text-label-sm text-on-surface-muted w-16"><span data-design-text-token="label-sm">ID</span></th>
+                  <th scope="col" class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted"><span data-design-text-token="label-sm">Nama</span></th>
+                  <th scope="col" class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted"><span data-design-text-token="label-sm">Email</span></th>
+                  <th scope="col" class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted"><span data-design-text-token="label-sm">Telepon</span></th>
+                  <th scope="col" class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted"><span data-design-text-token="label-sm">Alamat</span></th>
+                  <th scope="col" class="px-gutter-md py-3 text-right font-label text-label-sm text-on-surface-muted w-24"><span data-design-text-token="label-sm">Aksi</span></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border-subtle bg-surface">
+                <tr class="hover:bg-surface-hover transition-colors duration-state-change ease-state-change">
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface-muted tabular-nums"><span data-design-text-token="body-md">1</span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface"><span data-design-text-token="body-md">Siti Nurhaliza</span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted"><span data-design-text-token="body-md">siti@mail.com</span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted tabular-nums"><span data-design-text-token="body-md">081234567801</span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted"><span data-design-text-token="body-md">Jl. Merdeka No. 10, Bandung</span></td>
+                  <td class="px-gutter-md py-3 text-right">
+                    <div class="inline-flex items-center justify-end gap-gutter-xs">
+                      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Edit Siti Nurhaliza" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-panel">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+                      </button>
+                      <button data-component-id="button-icon-destructive" data-component-type="button" data-component-variant="destructive" type="button" aria-label="Hapus Siti Nurhaliza" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-error-text hover:bg-error-container hover:text-on-error-container">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="hover:bg-surface-hover transition-colors duration-state-change ease-state-change">
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface-muted tabular-nums"><span data-design-text-token="body-md">2</span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface"><span data-design-text-token="body-md">Rudi Hartono</span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted"><span data-design-text-token="body-md">rudi@mail.com</span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted tabular-nums"><span data-design-text-token="body-md">081234567802</span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted"><span data-design-text-token="body-md">Jl. Sudirman No. 45, Jakarta</span></td>
+                  <td class="px-gutter-md py-3 text-right">
+                    <div class="inline-flex items-center justify-end gap-gutter-xs">
+                      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Edit Rudi Hartono" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-panel">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+                      </button>
+                      <button data-component-id="button-icon-destructive" data-component-type="button" data-component-variant="destructive" type="button" aria-label="Hapus Rudi Hartono" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-error-text hover:bg-error-container hover:text-on-error-container">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="hover:bg-surface-hover transition-colors duration-state-change ease-state-change">
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface-muted tabular-nums"><span data-design-text-token="body-md">3</span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface"><span data-design-text-token="body-md">Ayu Wulandari</span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted"><span data-design-text-token="body-md">ayu@mail.com</span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted tabular-nums"><span data-design-text-token="body-md">081234567803</span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted"><span data-design-text-token="body-md">Jl. Malioboro No. 7, Yogyakarta</span></td>
+                  <td class="px-gutter-md py-3 text-right">
+                    <div class="inline-flex items-center justify-end gap-gutter-xs">
+                      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Edit Ayu Wulandari" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-panel">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+                      </button>
+                      <button data-component-id="button-icon-destructive" data-component-type="button" data-component-variant="destructive" type="button" aria-label="Hapus Ayu Wulandari" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-error-text hover:bg-error-container hover:text-on-error-container">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="hover:bg-surface-hover transition-colors duration-state-change ease-state-change">
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface-muted tabular-nums"><span data-design-text-token="body-md">4</span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface"><span data-design-text-token="body-md">Hendra Wijaya</span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted"><span data-design-text-token="body-md">-</span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted tabular-nums"><span data-design-text-token="body-md">081234567806</span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted"><span data-design-text-token="body-md">Jl. Ahmad Yani No. 3, Bekasi</span></td>
+                  <td class="px-gutter-md py-3 text-right">
+                    <div class="inline-flex items-center justify-end gap-gutter-xs">
+                      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Edit Hendra Wijaya" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-panel">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+                      </button>
+                      <button data-component-id="button-icon-destructive" data-component-type="button" data-component-variant="destructive" type="button" aria-label="Hapus Hendra Wijaya" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-error-text hover:bg-error-container hover:text-on-error-container">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="hover:bg-surface-hover transition-colors duration-state-change ease-state-change">
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface-muted tabular-nums"><span data-design-text-token="body-md">5</span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface"><span data-design-text-token="body-md">Indah Sari</span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted"><span data-design-text-token="body-md">indah@mail.com</span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted"><span data-design-text-token="body-md">-</span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted"><span data-design-text-token="body-md">Jl. Gajah Mada No. 12, Medan</span></td>
+                  <td class="px-gutter-md py-3 text-right">
+                    <div class="inline-flex items-center justify-end gap-gutter-xs">
+                      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Edit Indah Sari" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-panel">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+                      </button>
+                      <button data-component-id="button-icon-destructive" data-component-type="button" data-component-variant="destructive" type="button" aria-label="Hapus Indah Sari" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-error-text hover:bg-error-container hover:text-on-error-container">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="hover:bg-surface-hover transition-colors duration-state-change ease-state-change">
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface-muted tabular-nums"><span data-design-text-token="body-md">6</span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface"><span data-design-text-token="body-md">Joko Susilo</span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted"><span data-design-text-token="body-md">joko@mail.com</span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted tabular-nums"><span data-design-text-token="body-md">081234567808</span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted"><span data-design-text-token="body-md">-</span></td>
+                  <td class="px-gutter-md py-3 text-right">
+                    <div class="inline-flex items-center justify-end gap-gutter-xs">
+                      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Edit Joko Susilo" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-panel">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+                      </button>
+                      <button data-component-id="button-icon-destructive" data-component-type="button" data-component-variant="destructive" type="button" aria-label="Hapus Joko Susilo" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-error-text hover:bg-error-container hover:text-on-error-container">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Pagination -->
+          <nav aria-label="Navigasi halaman tabel" class="flex items-center justify-between gap-gutter-md pt-1">
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted tabular-nums">
+              Halaman 1 dari 2 · 12 data
+            </p>
+
+            <div class="flex items-center gap-gutter-sm">
+              <label data-component-id="select-native" data-component-type="select" data-component-variant="native" class="inline-flex items-center">
+                <span data-design-text-token="label-sm" class="sr-only font-label text-label-sm">Jumlah per halaman</span>
+                <select class="rounded-sm bg-surface-panel text-on-surface border border-border-subtle px-3 py-1.5 pr-8 font-body text-body-sm focus:outline-none focus:border-on-surface-muted focus:ring-0">
+                  <option value="10" selected data-design-text-token="body-sm" class="bg-surface-panel text-on-surface">10 per halaman</option>
+                  <option value="20" data-design-text-token="body-sm" class="bg-surface-panel text-on-surface">20 per halaman</option>
+                </select>
+              </label>
+
+              <button data-component-id="button-secondary-disabled" data-component-type="button" data-component-variant="secondary" type="button" disabled class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-1.5 rounded-sm bg-surface text-on-surface-muted border border-border-subtle cursor-not-allowed">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm">Sebelumnya</span>
+              </button>
+
+              <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-1.5 rounded-sm bg-surface-panel hover:bg-surface-hover text-on-surface border border-border-subtle transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm">Berikutnya</span>
+              </button>
+            </div>
+          </nav>
+        </section>
+      </div>
+    </main>
+  </div>
+
+
+</body></html>
+
+<!-- Tambah Customer (Modal) — Bookstore Admin -->
+<!DOCTYPE html><html lang="id" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tambah Customer (Modal) — Bookstore Admin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#0d1117',
+        'surface-panel': '#161b22',
+        'surface-hover': '#1f242c',
+        'on-surface': '#e6edf3',
+        'on-surface-muted': '#9198a1',
+        'border-subtle': '#30363d',
+        'primary': '#238636',
+        'primary-hover': '#2ea043',
+        'on-primary': '#ffffff',
+        'status-online': '#3fb950',
+        'error': '#da3633',
+        'on-error': '#ffffff',
+        'error-container': '#410003',
+        'on-error-container': '#ffb4ac',
+        'error-text': '#ff897f',
+        'role-admin-bg': '#27193f',
+        'role-admin-text': '#d2a8ff',
+        'role-admin-border': '#8957e5',
+        'scrim': '#010409',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '8px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '400' }],
+        'title-sm': ['15px', { lineHeight: '20px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'mono-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="relative min-h-[1024px] flex bg-surface text-on-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Sidebar kiri tetap -->
+    <aside class="w-60 shrink-0 min-h-[1024px] bg-surface-panel border-r border-border-subtle flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-lg p-gutter-md">
+        <div class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs">
+          <span class="material-symbols-outlined text-[20px] text-status-online" aria-hidden="true">menu_book</span>
+          <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface tracking-tight">Bookstore Admin</span>
+        </div>
+
+        <nav aria-label="Navigasi utama" class="flex flex-col gap-gutter-xs">
+          <a href="#buku" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded-sm text-on-surface-muted border border-transparent">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">library_books</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Buku</span>
+          </a>
+          <a href="#customer" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded-sm bg-surface-hover text-on-surface border border-border-subtle">
+            <span class="material-symbols-outlined text-[18px] text-on-surface" aria-hidden="true">group</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Customer</span>
+          </a>
+          <a href="#user" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded-sm text-on-surface-muted border border-transparent">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">manage_accounts</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">User</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-gutter-md border-t border-border-subtle">
+        <div class="flex items-center gap-gutter-sm px-gutter-sm py-1.5">
+          <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Server online" class="inline-block w-2 h-2 rounded-full bg-status-online shrink-0"></span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Server online</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Area utama di belakang modal -->
+    <main class="flex-1 min-w-0 bg-surface p-page-margin" aria-hidden="true">
+      <div class="max-w-6xl mx-auto flex flex-col gap-gutter-lg">
+        <header class="flex items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Customer</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Data pembeli toko</p>
+          </div>
+          <button type="button" tabindex="-1" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-sm bg-primary text-on-primary border border-primary shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Tambah Customer</span>
+          </button>
+        </header>
+
+        <div class="w-full overflow-hidden rounded-md border border-border-subtle bg-surface-panel">
+          <table class="w-full border-collapse text-left">
+            <thead class="bg-surface-panel border-b border-border-subtle">
+              <tr>
+                <th scope="col" class="px-gutter-md py-3 text-right font-label text-label-sm text-on-surface-muted w-16"><span data-design-text-token="label-sm">ID</span></th>
+                <th scope="col" class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted"><span data-design-text-token="label-sm">Nama</span></th>
+                <th scope="col" class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted"><span data-design-text-token="label-sm">Email</span></th>
+                <th scope="col" class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted"><span data-design-text-token="label-sm">Telepon</span></th>
+                <th scope="col" class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted"><span data-design-text-token="label-sm">Alamat</span></th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border-subtle bg-surface">
+              <tr>
+                <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface-muted tabular-nums">1</td>
+                <td class="px-gutter-md py-3 font-body text-body-md text-on-surface">Siti Nurhaliza</td>
+                <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted">siti@mail.com</td>
+                <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted tabular-nums">081234567801</td>
+                <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted">Jl. Merdeka No. 10, Bandung</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <!-- Backdrop gelap + Modal Tambah Customer -->
+    <div class="fixed inset-0 z-40 bg-scrim bg-opacity-75 flex items-center justify-center p-gutter-lg" role="dialog" aria-modal="true" aria-labelledby="modal-tambah-customer-title">
+      <div class="w-full max-w-lg rounded-md bg-surface-panel border border-border-subtle overflow-hidden">
+        <div class="flex items-center justify-between px-gutter-lg py-gutter-md border-b border-border-subtle">
+          <h2 id="modal-tambah-customer-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Tambah Customer</h2>
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Tutup modal" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-hover transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <form class="flex flex-col gap-gutter-md p-gutter-lg">
+          <div class="flex flex-col gap-1.5">
+            <label for="customer-nama" class="font-label text-label-sm text-on-surface">
+              <span data-design-text-token="label-sm">Nama<span class="text-error-text">*</span></span>
+            </label>
+            <input id="customer-nama" type="text" placeholder="Masukkan nama lengkap" class="w-full rounded-sm bg-surface border border-border-subtle px-3 py-2 font-body text-body-md text-on-surface placeholder-on-surface-muted focus:outline-none focus:border-on-surface-muted focus:ring-0">
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between">
+              <label for="customer-email" class="font-label text-label-sm text-on-surface">
+                <span data-design-text-token="label-sm">Email</span>
+              </label>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Opsional</span>
+            </div>
+            <input id="customer-email" type="email" value="siti-mail" aria-invalid="true" aria-describedby="customer-email-error" class="w-full rounded-sm bg-surface border border-error px-3 py-2 font-body text-body-md text-on-surface focus:outline-none focus:border-error focus:ring-0">
+            <p id="customer-email-error" data-design-text-token="label-sm" class="font-label text-label-sm text-error-text">Email tidak valid</p>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="customer-telepon" class="font-label text-label-sm text-on-surface">
+              <span data-design-text-token="label-sm">Telepon</span>
+            </label>
+            <input id="customer-telepon" type="tel" placeholder="0812xxxxxxxx" class="w-full rounded-sm bg-surface border border-border-subtle px-3 py-2 font-body text-body-md text-on-surface placeholder-on-surface-muted tabular-nums focus:outline-none focus:border-on-surface-muted focus:ring-0">
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="customer-alamat" class="font-label text-label-sm text-on-surface">
+              <span data-design-text-token="label-sm">Alamat</span>
+            </label>
+            <textarea id="customer-alamat" rows="3" placeholder="Masukkan alamat lengkap" class="w-full rounded-sm bg-surface border border-border-subtle px-3 py-2 font-body text-body-md text-on-surface placeholder-on-surface-muted focus:outline-none focus:border-on-surface-muted focus:ring-0"></textarea>
+          </div>
+        </form>
+
+        <div class="flex items-center justify-end gap-gutter-sm px-gutter-lg py-gutter-md border-t border-border-subtle bg-surface-panel">
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded-sm bg-surface-panel hover:bg-surface-hover text-on-surface border border-border-subtle transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Batal</span>
+          </button>
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded-sm bg-primary hover:bg-primary-hover text-on-primary border border-primary transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Simpan</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+</body></html>
+
+<!-- User — Bookstore Admin -->
+<!DOCTYPE html><html lang="id" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>User — Bookstore Admin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#0d1117',
+        'surface-panel': '#161b22',
+        'surface-hover': '#1f242c',
+        'on-surface': '#e6edf3',
+        'on-surface-muted': '#9198a1',
+        'border-subtle': '#30363d',
+        'primary': '#238636',
+        'primary-hover': '#2ea043',
+        'on-primary': '#ffffff',
+        'status-online': '#3fb950',
+        'error': '#da3633',
+        'on-error': '#ffffff',
+        'error-container': '#410003',
+        'on-error-container': '#ffb4ac',
+        'error-text': '#ff897f',
+        'role-admin-bg': '#27193f',
+        'role-admin-text': '#d2a8ff',
+        'role-admin-border': '#8957e5',
+        'scrim': '#010409',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '8px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '400' }],
+        'title-sm': ['15px', { lineHeight: '20px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'mono-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex bg-surface text-on-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Sidebar kiri tetap -->
+    <aside class="w-60 shrink-0 min-h-[1024px] bg-surface-panel border-r border-border-subtle flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-lg p-gutter-md">
+        <div class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs">
+          <span class="material-symbols-outlined text-[20px] text-status-online" aria-hidden="true">menu_book</span>
+          <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface tracking-tight">Bookstore Admin</span>
+        </div>
+
+        <nav aria-label="Navigasi utama" class="flex flex-col gap-gutter-xs">
+          <a href="#buku" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-hover border border-transparent transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">library_books</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Buku</span>
+          </a>
+          <a href="#customer" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-hover border border-transparent transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">group</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Customer</span>
+          </a>
+          <a href="#user" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded-sm bg-surface-hover text-on-surface border border-border-subtle transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px] text-on-surface" aria-hidden="true">manage_accounts</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">User</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-gutter-md border-t border-border-subtle">
+        <div class="flex items-center gap-gutter-sm px-gutter-sm py-1.5">
+          <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Server online" class="inline-block w-2 h-2 rounded-full bg-status-online shrink-0"></span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Server online</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Area utama -->
+    <main class="flex-1 min-w-0 bg-surface p-page-margin">
+      <div class="max-w-6xl mx-auto flex flex-col gap-gutter-lg">
+        <!-- Header halaman -->
+        <header class="flex items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">User</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Akun staf toko</p>
+          </div>
+
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-sm bg-primary hover:bg-primary-hover text-on-primary border border-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-status-online shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Tambah User</span>
+          </button>
+        </header>
+
+        <!-- Tabel User -->
+        <section aria-label="Daftar akun user" class="flex flex-col gap-gutter-md">
+          <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="w-full overflow-x-auto rounded-md border border-border-subtle bg-surface-panel">
+            <table class="w-full border-collapse text-left">
+              <thead class="bg-surface-panel border-b border-border-subtle">
+                <tr>
+                  <th scope="col" class="px-gutter-md py-3 text-right font-label text-label-sm text-on-surface-muted w-16"><span data-design-text-token="label-sm">ID</span></th>
+                  <th scope="col" class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted"><span data-design-text-token="label-sm">Nama</span></th>
+                  <th scope="col" class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted"><span data-design-text-token="label-sm">Email</span></th>
+                  <th scope="col" class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted w-28"><span data-design-text-token="label-sm">Role</span></th>
+                  <th scope="col" class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted w-36"><span data-design-text-token="label-sm">Dibuat</span></th>
+                  <th scope="col" class="px-gutter-md py-3 text-right font-label text-label-sm text-on-surface-muted w-24"><span data-design-text-token="label-sm">Aksi</span></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border-subtle bg-surface">
+                <tr class="hover:bg-surface-hover transition-colors duration-state-change ease-state-change">
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface-muted tabular-nums"><span data-design-text-token="body-md">1</span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface"><span data-design-text-token="body-md">Andi Pratama</span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted"><span data-design-text-token="body-md">andi@toko.id</span></td>
+                  <td class="px-gutter-md py-3">
+                    <span data-component-id="badge-role-admin" data-component-type="badge" data-component-variant="status" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-role-admin-bg text-role-admin-text border border-role-admin-border">
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm">admin</span>
+                    </span>
+                  </td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted tabular-nums"><span data-design-text-token="body-md">4 Des 2026</span></td>
+                  <td class="px-gutter-md py-3 text-right">
+                    <div class="inline-flex items-center justify-end gap-gutter-xs">
+                      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Edit Andi Pratama" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-panel">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+                      </button>
+                      <button data-component-id="button-icon-destructive" data-component-type="button" data-component-variant="destructive" type="button" aria-label="Hapus Andi Pratama" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-error-text hover:bg-error-container hover:text-on-error-container">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="hover:bg-surface-hover transition-colors duration-state-change ease-state-change">
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface-muted tabular-nums"><span data-design-text-token="body-md">2</span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface"><span data-design-text-token="body-md">Budi Santoso</span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted"><span data-design-text-token="body-md">budi@toko.id</span></td>
+                  <td class="px-gutter-md py-3">
+                    <span data-component-id="badge-role-staff" data-component-type="badge" data-component-variant="status" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-surface-panel text-on-surface-muted border border-border-subtle">
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm">staff</span>
+                    </span>
+                  </td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted tabular-nums"><span data-design-text-token="body-md">4 Des 2026</span></td>
+                  <td class="px-gutter-md py-3 text-right">
+                    <div class="inline-flex items-center justify-end gap-gutter-xs">
+                      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Edit Budi Santoso" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-panel">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+                      </button>
+                      <button data-component-id="button-icon-destructive" data-component-type="button" data-component-variant="destructive" type="button" aria-label="Hapus Budi Santoso" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-error-text hover:bg-error-container hover:text-on-error-container">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="hover:bg-surface-hover transition-colors duration-state-change ease-state-change">
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface-muted tabular-nums"><span data-design-text-token="body-md">3</span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface"><span data-design-text-token="body-md">Citra Lestari</span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted"><span data-design-text-token="body-md">citra@toko.id</span></td>
+                  <td class="px-gutter-md py-3">
+                    <span data-component-id="badge-role-staff" data-component-type="badge" data-component-variant="status" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-surface-panel text-on-surface-muted border border-border-subtle">
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm">staff</span>
+                    </span>
+                  </td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted tabular-nums"><span data-design-text-token="body-md">4 Des 2026</span></td>
+                  <td class="px-gutter-md py-3 text-right">
+                    <div class="inline-flex items-center justify-end gap-gutter-xs">
+                      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Edit Citra Lestari" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-panel">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+                      </button>
+                      <button data-component-id="button-icon-destructive" data-component-type="button" data-component-variant="destructive" type="button" aria-label="Hapus Citra Lestari" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-error-text hover:bg-error-container hover:text-on-error-container">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="hover:bg-surface-hover transition-colors duration-state-change ease-state-change">
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface-muted tabular-nums"><span data-design-text-token="body-md">4</span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface"><span data-design-text-token="body-md">Dewi Anggraini</span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted"><span data-design-text-token="body-md">dewi@toko.id</span></td>
+                  <td class="px-gutter-md py-3">
+                    <span data-component-id="badge-role-staff" data-component-type="badge" data-component-variant="status" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-surface-panel text-on-surface-muted border border-border-subtle">
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm">staff</span>
+                    </span>
+                  </td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted tabular-nums"><span data-design-text-token="body-md">4 Des 2026</span></td>
+                  <td class="px-gutter-md py-3 text-right">
+                    <div class="inline-flex items-center justify-end gap-gutter-xs">
+                      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Edit Dewi Anggraini" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-panel">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+                      </button>
+                      <button data-component-id="button-icon-destructive" data-component-type="button" data-component-variant="destructive" type="button" aria-label="Hapus Dewi Anggraini" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-error-text hover:bg-error-container hover:text-on-error-container">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="hover:bg-surface-hover transition-colors duration-state-change ease-state-change">
+                  <td class="px-gutter-md py-3 text-right font-body text-body-md text-on-surface-muted tabular-nums"><span data-design-text-token="body-md">5</span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface"><span data-design-text-token="body-md">Eko Saputra</span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted"><span data-design-text-token="body-md">eko@toko.id</span></td>
+                  <td class="px-gutter-md py-3">
+                    <span data-component-id="badge-role-admin" data-component-type="badge" data-component-variant="status" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-role-admin-bg text-role-admin-text border border-role-admin-border">
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm">admin</span>
+                    </span>
+                  </td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted tabular-nums"><span data-design-text-token="body-md">4 Des 2026</span></td>
+                  <td class="px-gutter-md py-3 text-right">
+                    <div class="inline-flex items-center justify-end gap-gutter-xs">
+                      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Edit Eko Saputra" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-panel">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+                      </button>
+                      <button data-component-id="button-icon-destructive" data-component-type="button" data-component-variant="destructive" type="button" aria-label="Hapus Eko Saputra" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-error-text hover:bg-error-container hover:text-on-error-container">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Pagination -->
+          <nav aria-label="Navigasi halaman tabel" class="flex items-center justify-between gap-gutter-md pt-1">
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted tabular-nums">
+              Halaman 1 dari 1 · 5 data
+            </p>
+
+            <div class="flex items-center gap-gutter-sm">
+              <label data-component-id="select-native" data-component-type="select" data-component-variant="native" class="inline-flex items-center">
+                <span data-design-text-token="label-sm" class="sr-only font-label text-label-sm">Jumlah per halaman</span>
+                <select class="rounded-sm bg-surface-panel text-on-surface border border-border-subtle px-3 py-1.5 pr-8 font-body text-body-sm focus:outline-none focus:border-on-surface-muted focus:ring-0">
+                  <option value="10" selected data-design-text-token="body-sm" class="bg-surface-panel text-on-surface">10 per halaman</option>
+                  <option value="20" data-design-text-token="body-sm" class="bg-surface-panel text-on-surface">20 per halaman</option>
+                </select>
+              </label>
+
+              <button data-component-id="button-secondary-disabled" data-component-type="button" data-component-variant="secondary" type="button" disabled class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-1.5 rounded-sm bg-surface text-on-surface-muted border border-border-subtle cursor-not-allowed">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm">Sebelumnya</span>
+              </button>
+
+              <button data-component-id="button-secondary-disabled" data-component-type="button" data-component-variant="secondary" type="button" disabled class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-1.5 rounded-sm bg-surface text-on-surface-muted border border-border-subtle cursor-not-allowed">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm">Berikutnya</span>
+              </button>
+            </div>
+          </nav>
+        </section>
+      </div>
+    </main>
+  </div>
+
+
+</body></html>
+
+<!-- Tambah User (Modal) — Bookstore Admin -->
+<!DOCTYPE html><html lang="id" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tambah User (Modal) — Bookstore Admin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#0d1117',
+        'surface-panel': '#161b22',
+        'surface-hover': '#1f242c',
+        'on-surface': '#e6edf3',
+        'on-surface-muted': '#9198a1',
+        'border-subtle': '#30363d',
+        'primary': '#238636',
+        'primary-hover': '#2ea043',
+        'on-primary': '#ffffff',
+        'status-online': '#3fb950',
+        'error': '#da3633',
+        'on-error': '#ffffff',
+        'error-container': '#410003',
+        'on-error-container': '#ffb4ac',
+        'error-text': '#ff897f',
+        'role-admin-bg': '#27193f',
+        'role-admin-text': '#d2a8ff',
+        'role-admin-border': '#8957e5',
+        'scrim': '#010409',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '8px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '400' }],
+        'title-sm': ['15px', { lineHeight: '20px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'mono-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="relative min-h-[1024px] flex bg-surface text-on-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Sidebar kiri tetap -->
+    <aside class="w-60 shrink-0 min-h-[1024px] bg-surface-panel border-r border-border-subtle flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-lg p-gutter-md">
+        <div class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs">
+          <span class="material-symbols-outlined text-[20px] text-status-online" aria-hidden="true">menu_book</span>
+          <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface tracking-tight">Bookstore Admin</span>
+        </div>
+
+        <nav aria-label="Navigasi utama" class="flex flex-col gap-gutter-xs">
+          <a href="#buku" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded-sm text-on-surface-muted border border-transparent">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">library_books</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Buku</span>
+          </a>
+          <a href="#customer" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded-sm text-on-surface-muted border border-transparent">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">group</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Customer</span>
+          </a>
+          <a href="#user" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded-sm bg-surface-hover text-on-surface border border-border-subtle">
+            <span class="material-symbols-outlined text-[18px] text-on-surface" aria-hidden="true">manage_accounts</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">User</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-gutter-md border-t border-border-subtle">
+        <div class="flex items-center gap-gutter-sm px-gutter-sm py-1.5">
+          <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Server online" class="inline-block w-2 h-2 rounded-full bg-status-online shrink-0"></span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Server online</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Area utama di belakang modal -->
+    <main class="flex-1 min-w-0 bg-surface p-page-margin" aria-hidden="true">
+      <div class="max-w-6xl mx-auto flex flex-col gap-gutter-lg">
+        <header class="flex items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">User</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Akun staf toko</p>
+          </div>
+          <button type="button" tabindex="-1" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-sm bg-primary text-on-primary border border-primary shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Tambah User</span>
+          </button>
+        </header>
+      </div>
+    </main>
+
+    <!-- Backdrop gelap + Modal Tambah User -->
+    <div class="fixed inset-0 z-40 bg-scrim bg-opacity-75 flex items-center justify-center p-gutter-lg" role="dialog" aria-modal="true" aria-labelledby="modal-tambah-user-title">
+      <div class="w-full max-w-lg rounded-md bg-surface-panel border border-border-subtle overflow-hidden">
+        <div class="flex items-center justify-between px-gutter-lg py-gutter-md border-b border-border-subtle">
+          <h2 id="modal-tambah-user-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Tambah User</h2>
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Tutup modal" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-hover transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <form class="flex flex-col gap-gutter-md p-gutter-lg">
+          <!-- Banner error merah di atas form -->
+          <div role="alert" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-sm bg-error-container border border-error">
+            <span class="material-symbols-outlined text-[18px] text-error-text shrink-0" aria-hidden="true">error</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-error-container">Email sudah dipakai</span>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="user-nama" class="font-label text-label-sm text-on-surface">
+              <span data-design-text-token="label-sm">Nama<span class="text-error-text">*</span></span>
+            </label>
+            <input id="user-nama" type="text" value="Andi Pratama" class="w-full rounded-sm bg-surface border border-border-subtle px-3 py-2 font-body text-body-md text-on-surface focus:outline-none focus:border-on-surface-muted focus:ring-0">
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="user-email" class="font-label text-label-sm text-on-surface">
+              <span data-design-text-token="label-sm">Email<span class="text-error-text">*</span></span>
+            </label>
+            <input id="user-email" type="email" value="andi@toko.id" aria-invalid="true" class="w-full rounded-sm bg-surface border border-error px-3 py-2 font-body text-body-md text-on-surface focus:outline-none focus:border-error focus:ring-0">
+          </div>
+
+          <!-- Segmented control Role* -->
+          <div class="flex flex-col gap-1.5">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Role<span class="text-error-text">*</span></span>
+            <div role="radiogroup" aria-label="Pilih role user" class="grid grid-cols-2 gap-1 p-1 rounded-sm bg-surface border border-border-subtle">
+              <button type="button" role="radio" aria-checked="false" class="py-1.5 px-3 rounded-sm font-label text-label-lg text-on-surface-muted hover:text-on-surface transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-lg">admin</span>
+              </button>
+              <button type="button" role="radio" aria-checked="true" class="py-1.5 px-3 rounded-sm bg-surface-panel border border-border-subtle font-label text-label-lg text-on-surface transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-lg">staff</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Password* dengan ikon mata -->
+          <div class="flex flex-col gap-1.5">
+            <label for="user-password" class="font-label text-label-sm text-on-surface">
+              <span data-design-text-token="label-sm">Password<span class="text-error-text">*</span></span>
+            </label>
+            <div class="relative flex items-center">
+              <input id="user-password" type="password" placeholder="••••••••" aria-describedby="user-password-hint" class="w-full rounded-sm bg-surface border border-border-subtle pl-3 pr-10 py-2 font-body text-body-md text-on-surface placeholder-on-surface-muted focus:outline-none focus:border-on-surface-muted focus:ring-0">
+              <button type="button" aria-label="Tampilkan password" class="absolute right-2 inline-flex items-center justify-center w-7 h-7 rounded-sm text-on-surface-muted hover:text-on-surface">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+            <p id="user-password-hint" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Minimal 8 karakter</p>
+          </div>
+        </form>
+
+        <div class="flex items-center justify-end gap-gutter-sm px-gutter-lg py-gutter-md border-t border-border-subtle bg-surface-panel">
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded-sm bg-surface-panel hover:bg-surface-hover text-on-surface border border-border-subtle transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Batal</span>
+          </button>
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded-sm bg-primary hover:bg-primary-hover text-on-primary border border-primary transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Simpan</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+</body></html>
+
+<!-- Edit User (Modal) — Bookstore Admin -->
+<!DOCTYPE html><html lang="id" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Edit User (Modal) — Bookstore Admin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#0d1117',
+        'surface-panel': '#161b22',
+        'surface-hover': '#1f242c',
+        'on-surface': '#e6edf3',
+        'on-surface-muted': '#9198a1',
+        'border-subtle': '#30363d',
+        'primary': '#238636',
+        'primary-hover': '#2ea043',
+        'on-primary': '#ffffff',
+        'status-online': '#3fb950',
+        'error': '#da3633',
+        'on-error': '#ffffff',
+        'error-container': '#410003',
+        'on-error-container': '#ffb4ac',
+        'error-text': '#ff897f',
+        'role-admin-bg': '#27193f',
+        'role-admin-text': '#d2a8ff',
+        'role-admin-border': '#8957e5',
+        'scrim': '#010409',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '8px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '400' }],
+        'title-sm': ['15px', { lineHeight: '20px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'mono-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="relative min-h-[1024px] flex bg-surface text-on-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Sidebar kiri tetap -->
+    <aside class="w-60 shrink-0 min-h-[1024px] bg-surface-panel border-r border-border-subtle flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-lg p-gutter-md">
+        <div class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs">
+          <span class="material-symbols-outlined text-[20px] text-status-online" aria-hidden="true">menu_book</span>
+          <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface tracking-tight">Bookstore Admin</span>
+        </div>
+
+        <nav aria-label="Navigasi utama" class="flex flex-col gap-gutter-xs">
+          <a href="#buku" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded-sm text-on-surface-muted border border-transparent">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">library_books</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Buku</span>
+          </a>
+          <a href="#customer" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded-sm text-on-surface-muted border border-transparent">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">group</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Customer</span>
+          </a>
+          <a href="#user" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded-sm bg-surface-hover text-on-surface border border-border-subtle">
+            <span class="material-symbols-outlined text-[18px] text-on-surface" aria-hidden="true">manage_accounts</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">User</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-gutter-md border-t border-border-subtle">
+        <div class="flex items-center gap-gutter-sm px-gutter-sm py-1.5">
+          <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Server online" class="inline-block w-2 h-2 rounded-full bg-status-online shrink-0"></span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Server online</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Area utama di belakang modal -->
+    <main class="flex-1 min-w-0 bg-surface p-page-margin" aria-hidden="true">
+      <div class="max-w-6xl mx-auto flex flex-col gap-gutter-lg">
+        <header class="flex items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">User</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Akun staf toko</p>
+          </div>
+          <button type="button" tabindex="-1" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-sm bg-primary text-on-primary border border-primary shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Tambah User</span>
+          </button>
+        </header>
+      </div>
+    </main>
+
+    <!-- Backdrop gelap + Modal Edit User -->
+    <div class="fixed inset-0 z-40 bg-scrim bg-opacity-75 flex items-center justify-center p-gutter-lg" role="dialog" aria-modal="true" aria-labelledby="modal-edit-user-title">
+      <div class="w-full max-w-lg rounded-md bg-surface-panel border border-border-subtle overflow-hidden">
+        <div class="flex items-center justify-between px-gutter-lg py-gutter-md border-b border-border-subtle">
+          <h2 id="modal-edit-user-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Edit User</h2>
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Tutup modal" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-hover transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <form class="flex flex-col gap-gutter-md p-gutter-lg">
+          <div class="flex flex-col gap-1.5">
+            <label for="edit-user-nama" class="font-label text-label-sm text-on-surface">
+              <span data-design-text-token="label-sm">Nama<span class="text-error-text">*</span></span>
+            </label>
+            <input id="edit-user-nama" type="text" value="Budi Santoso" class="w-full rounded-sm bg-surface border border-border-subtle px-3 py-2 font-body text-body-md text-on-surface focus:outline-none focus:border-on-surface-muted focus:ring-0">
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="edit-user-email" class="font-label text-label-sm text-on-surface">
+              <span data-design-text-token="label-sm">Email<span class="text-error-text">*</span></span>
+            </label>
+            <input id="edit-user-email" type="email" value="budi@toko.id" class="w-full rounded-sm bg-surface border border-border-subtle px-3 py-2 font-body text-body-md text-on-surface focus:outline-none focus:border-on-surface-muted focus:ring-0">
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Role<span class="text-error-text">*</span></span>
+            <div role="radiogroup" aria-label="Pilih role user" class="grid grid-cols-2 gap-1 p-1 rounded-sm bg-surface border border-border-subtle">
+              <button type="button" role="radio" aria-checked="false" class="py-1.5 px-3 rounded-sm font-label text-label-lg text-on-surface-muted hover:text-on-surface transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-lg">admin</span>
+              </button>
+              <button type="button" role="radio" aria-checked="true" class="py-1.5 px-3 rounded-sm bg-surface-panel border border-border-subtle font-label text-label-lg text-on-surface transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-lg">staff</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="edit-user-password" class="font-label text-label-sm text-on-surface">
+              <span data-design-text-token="label-sm">Password</span>
+            </label>
+            <div class="relative flex items-center">
+              <input id="edit-user-password" type="password" placeholder="••••••••" aria-describedby="edit-user-password-hint" class="w-full rounded-sm bg-surface border border-border-subtle pl-3 pr-10 py-2 font-body text-body-md text-on-surface placeholder-on-surface-muted focus:outline-none focus:border-on-surface-muted focus:ring-0">
+              <button type="button" aria-label="Tampilkan password" class="absolute right-2 inline-flex items-center justify-center w-7 h-7 rounded-sm text-on-surface-muted hover:text-on-surface">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+            <p id="edit-user-password-hint" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Kosongkan bila tidak ingin mengganti password</p>
+          </div>
+        </form>
+
+        <div class="flex items-center justify-end gap-gutter-sm px-gutter-lg py-gutter-md border-t border-border-subtle bg-surface-panel">
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded-sm bg-surface-panel hover:bg-surface-hover text-on-surface border border-border-subtle transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Batal</span>
+          </button>
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded-sm bg-primary hover:bg-primary-hover text-on-primary border border-primary transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Simpan Perubahan</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+</body></html>
+
+<!-- Buku (Kosong) — Bookstore Admin -->
+<!DOCTYPE html><html lang="id" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Buku (Kosong) — Bookstore Admin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#0d1117',
+        'surface-panel': '#161b22',
+        'surface-hover': '#1f242c',
+        'on-surface': '#e6edf3',
+        'on-surface-muted': '#9198a1',
+        'border-subtle': '#30363d',
+        'primary': '#238636',
+        'primary-hover': '#2ea043',
+        'on-primary': '#ffffff',
+        'status-online': '#3fb950',
+        'error': '#da3633',
+        'on-error': '#ffffff',
+        'error-container': '#410003',
+        'on-error-container': '#ffb4ac',
+        'error-text': '#ff897f',
+        'role-admin-bg': '#27193f',
+        'role-admin-text': '#d2a8ff',
+        'role-admin-border': '#8957e5',
+        'scrim': '#010409',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '8px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '400' }],
+        'title-sm': ['15px', { lineHeight: '20px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'mono-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex bg-surface text-on-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Sidebar kiri tetap -->
+    <aside class="w-60 shrink-0 min-h-[1024px] bg-surface-panel border-r border-border-subtle flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-lg p-gutter-md">
+        <div class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs">
+          <span class="material-symbols-outlined text-[20px] text-status-online" aria-hidden="true">menu_book</span>
+          <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface tracking-tight">Bookstore Admin</span>
+        </div>
+
+        <nav aria-label="Navigasi utama" class="flex flex-col gap-gutter-xs">
+          <a href="#buku" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded-sm bg-surface-hover text-on-surface border border-border-subtle transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px] text-on-surface" aria-hidden="true">library_books</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Buku</span>
+          </a>
+          <a href="#customer" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-hover border border-transparent transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">group</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Customer</span>
+          </a>
+          <a href="#user" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-hover border border-transparent transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">manage_accounts</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">User</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-gutter-md border-t border-border-subtle">
+        <div class="flex items-center gap-gutter-sm px-gutter-sm py-1.5">
+          <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Server online" class="inline-block w-2 h-2 rounded-full bg-status-online shrink-0"></span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Server online</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Area utama -->
+    <main class="flex-1 min-w-0 bg-surface p-page-margin">
+      <div class="max-w-6xl mx-auto flex flex-col gap-gutter-lg">
+        <header class="flex items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Buku</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Kelola katalog buku toko</p>
+          </div>
+
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-sm bg-primary hover:bg-primary-hover text-on-primary border border-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-status-online shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Tambah Buku</span>
+          </button>
+        </header>
+
+        <!-- Empty state -->
+        <section aria-label="Status katalog kosong" class="rounded-md border border-border-subtle bg-surface-panel py-20 px-gutter-lg flex flex-col items-center justify-center text-center gap-gutter-md">
+          <div class="w-12 h-12 rounded-md bg-surface border border-border-subtle flex items-center justify-center">
+            <span class="material-symbols-outlined text-[24px] text-on-surface-muted" aria-hidden="true">menu_book</span>
+          </div>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Belum ada data buku</p>
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-sm bg-primary hover:bg-primary-hover text-on-primary border border-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-status-online">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Tambah Buku</span>
+          </button>
+        </section>
+      </div>
+    </main>
+  </div>
+
+
+</body></html>
+
+<!-- Buku (Error) — Bookstore Admin -->
+<!DOCTYPE html><html lang="id" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Buku (Error) — Bookstore Admin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#0d1117',
+        'surface-panel': '#161b22',
+        'surface-hover': '#1f242c',
+        'on-surface': '#e6edf3',
+        'on-surface-muted': '#9198a1',
+        'border-subtle': '#30363d',
+        'primary': '#238636',
+        'primary-hover': '#2ea043',
+        'on-primary': '#ffffff',
+        'status-online': '#3fb950',
+        'error': '#da3633',
+        'on-error': '#ffffff',
+        'error-container': '#410003',
+        'on-error-container': '#ffb4ac',
+        'error-text': '#ff897f',
+        'role-admin-bg': '#27193f',
+        'role-admin-text': '#d2a8ff',
+        'role-admin-border': '#8957e5',
+        'scrim': '#010409',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '8px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '400' }],
+        'title-sm': ['15px', { lineHeight: '20px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'mono-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex bg-surface text-on-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Sidebar kiri tetap -->
+    <aside class="w-60 shrink-0 min-h-[1024px] bg-surface-panel border-r border-border-subtle flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-lg p-gutter-md">
+        <div class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs">
+          <span class="material-symbols-outlined text-[20px] text-status-online" aria-hidden="true">menu_book</span>
+          <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface tracking-tight">Bookstore Admin</span>
+        </div>
+
+        <nav aria-label="Navigasi utama" class="flex flex-col gap-gutter-xs">
+          <a href="#buku" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded-sm bg-surface-hover text-on-surface border border-border-subtle transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px] text-on-surface" aria-hidden="true">library_books</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Buku</span>
+          </a>
+          <a href="#customer" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-hover border border-transparent transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">group</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Customer</span>
+          </a>
+          <a href="#user" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-hover border border-transparent transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">manage_accounts</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">User</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Indikator status server offline -->
+      <div class="p-gutter-md border-t border-border-subtle">
+        <div class="flex items-center gap-gutter-sm px-gutter-sm py-1.5">
+          <span data-component-id="badge-dot-error" data-component-type="badge" data-component-variant="error" role="status" aria-label="Server offline" class="inline-block w-2 h-2 rounded-full bg-error shrink-0"></span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-error-text">Server offline</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Area utama -->
+    <main class="flex-1 min-w-0 bg-surface p-page-margin">
+      <div class="max-w-6xl mx-auto flex flex-col gap-gutter-lg">
+        <header class="flex items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Buku</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Kelola katalog buku toko</p>
+          </div>
+
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-sm bg-primary hover:bg-primary-hover text-on-primary border border-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-status-online shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Tambah Buku</span>
+          </button>
+        </header>
+
+        <!-- Error state -->
+        <section aria-label="Status gagal memuat data" role="alert" class="rounded-md border border-error bg-surface-panel py-20 px-gutter-lg flex flex-col items-center justify-center text-center gap-gutter-md">
+          <div class="w-12 h-12 rounded-md bg-error-container border border-error flex items-center justify-center">
+            <span class="material-symbols-outlined text-[24px] text-error-text" aria-hidden="true">warning</span>
+          </div>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Gagal memuat data. Server tidak bisa dihubungi.</p>
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded-sm bg-surface-panel hover:bg-surface-hover text-on-surface border border-border-subtle transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Coba lagi</span>
+          </button>
+        </section>
+      </div>
+    </main>
+  </div>
+
+
+</body></html>

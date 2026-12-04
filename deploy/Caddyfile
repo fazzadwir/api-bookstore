@@ -1,0 +1,53 @@
+# Caddy sebagai reverse proxy di depan Bookstore API.
+# Pasang: sudo cp deploy/Caddyfile /etc/caddy/Caddyfile && sudo systemctl reload caddy
+#
+# Belum ada domain, jadi Caddy melayani HTTP biasa di port 80 (alamat: http://<ip-vps>).
+# Setelah punya domain dan DNS-nya mengarah ke VPS, ganti baris ":80" dengan nama domain,
+# misalnya "api.tokobuku.id". Caddy otomatis mengurus sertifikat HTTPS.
+
+:80 {
+	# /health dibiarkan terbuka untuk pengecekan dari luar.
+	handle /health {
+		reverse_proxy 127.0.0.1:8080
+	}
+
+	# UI admin (repo slicing-bookstore): file statis di /app/, terbuka tanpa login supaya
+	# halaman login UI bisa tampil. Isinya hanya HTML/JS/CSS; semua data tetap lewat API
+	# di bawah, yang dikunci basic auth. UI mengirim header Authorization sendiri.
+	redir /app /app/
+	handle_path /app/* {
+		root * /opt/slicing-bookstore/dist
+		file_server
+	}
+
+	# Endpoint lain dikunci sementara, karena tahap 1 belum punya login.
+	# PERINGATAN: tanpa HTTPS, password ini dikirim tanpa enkripsi. Jangan simpan data asli.
+	# Buat hash password: caddy hash-password --plaintext 'password-kamu'
+	handle {
+		# Dua akun: admin (pemilik) dan dev (intern). Akun yang sama dipakai di halaman login UI.
+		basic_auth {
+			admin GANTI_DENGAN_HASH_DARI_CADDY_HASH_PASSWORD
+			dev GANTI_DENGAN_HASH_PASSWORD_DEV
+		}
+
+		# Intern (dev) tidak boleh mereset database. /docs juga memakai aturan ini
+		# untuk menyembunyikan tombol Reset (GET /reset mendapat 403).
+		# Jangan bungkus reverse_proxy di bawah dengan `handle`: Caddy menjalankan handle
+		# sebelum respond, sehingga aturan ini jadi terlewati.
+		@devReset {
+			path /reset
+			expression {http.auth.user.id} == "dev"
+		}
+		respond @devReset "reset tidak diizinkan untuk user ini" 403
+
+		reverse_proxy 127.0.0.1:8080
+	}
+
+	# Request dari UI (header X-Requested-With: bookstore-ui) yang gagal login: hapus header
+	# WWW-Authenticate, supaya browser tidak memunculkan pop-up login bawaan dan UI bisa
+	# menampilkan pesan "Username atau password salah" sendiri. /docs tetap memakai pop-up.
+	handle_errors 401 {
+		@ui header X-Requested-With bookstore-ui
+		header @ui -WWW-Authenticate
+	}
+}

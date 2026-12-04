@@ -1,0 +1,311 @@
+# Deploy ke VPS (Ubuntu 24.04)
+
+Panduan ini memasang Bookstore API di satu VPS dengan susunan berikut:
+
+```
+Internet --:80--> Caddy --127.0.0.1:8080--> bookstore (systemd) --> PostgreSQL (lokal)
+```
+
+- **Binary Go** dijalankan oleh systemd, jadi otomatis hidup lagi saat crash atau VPS reboot.
+- **Caddy** menjadi pintu masuk dari internet. Saat ini masih HTTP; HTTPS aktif otomatis setelah ada domain.
+- **PostgreSQL** hanya bisa diakses dari dalam VPS.
+
+Konvensi di dokumen ini:
+- `<ip>` = IP publik VPS.
+- `<user>` = nama user Linux kamu sendiri di VPS, misalnya `fazza`.
+- Perintah berawalan `laptop$` dijalankan di laptop, `vps$` dijalankan di VPS.
+
+---
+
+## 0. Cek arsitektur VPS
+
+```sh
+laptop$ ssh root@<ip> uname -m
+```
+
+| Output | Dipakai saat build |
+|---|---|
+| `x86_64` | `GOARCH=amd64` |
+| `aarch64` | `GOARCH=arm64` |
+
+Catat hasilnya untuk langkah 6.
+
+---
+
+## 1. User non-root dan SSH key
+
+Login sebagai `root` hanya untuk langkah ini. Setelahnya selalu pakai user sendiri.
+
+Di laptop, buat SSH key bila belum punya:
+
+```sh
+laptop$ ls ~/.ssh/id_ed25519.pub || ssh-keygen -t ed25519
+```
+
+Di VPS (sebagai root), buat user dan salin key:
+
+```sh
+vps$ adduser <user>
+vps$ usermod -aG sudo <user>
+vps$ rsync --archive --chown=<user>:<user> ~/.ssh /home/<user>
+```
+
+Bila `/root/.ssh/authorized_keys` belum berisi key kamu, jalankan dari laptop:
+`ssh-copy-id <user>@<ip>`
+
+**Uji dulu sebelum lanjut.** Buka terminal baru di laptop, lalu jalankan:
+
+```sh
+laptop$ ssh <user>@<ip>
+vps$ sudo whoami      # harus mencetak: root
+```
+
+---
+
+## 2. Matikan login password dan login root
+
+> **Penting:** lakukan langkah ini hanya setelah login dengan key di langkah 1 terbukti berhasil. Kalau tidak, kamu bisa terkunci dari VPS dan harus memakai console dari provider.
+
+```sh
+vps$ sudo tee /etc/ssh/sshd_config.d/00-hardening.conf <<'EOF'
+PasswordAuthentication no
+PermitRootLogin no
+EOF
+vps$ sudo sshd -t && sudo systemctl restart ssh
+```
+
+Nama file diawali `00-` supaya dibaca sebelum file bawaan cloud-init yang mungkin mengizinkan password.
+
+Jangan tutup sesi yang sedang aktif. Uji dulu `ssh <user>@<ip>` dari terminal baru.
+
+---
+
+## 3. Firewall
+
+Urutan ini penting: izinkan SSH **sebelum** mengaktifkan firewall.
+
+```sh
+vps$ sudo ufw allow OpenSSH
+vps$ sudo ufw allow 80/tcp
+vps$ sudo ufw allow 443/tcp
+vps$ sudo ufw enable
+vps$ sudo ufw status
+```
+
+Port `8080` (API) dan `5432` (Postgres) sengaja tidak dibuka.
+
+---
+
+## 4. PostgreSQL
+
+```sh
+vps$ sudo apt update && sudo apt install -y postgresql
+```
+
+Buat role dan database. Ganti `PASSWORD_DB` dengan password acak yang panjang, misalnya hasil `openssl rand -hex 24`:
+
+```sh
+vps$ sudo -u postgres psql -c "CREATE ROLE bookstore LOGIN PASSWORD 'PASSWORD_DB'"
+vps$ sudo -u postgres createdb -O bookstore bookstore
+```
+
+Postgres di Ubuntu secara default hanya mendengarkan `localhost`. Pastikan:
+
+```sh
+vps$ sudo ss -tlnp | grep 5432     # harus 127.0.0.1:5432, bukan 0.0.0.0:5432
+```
+
+---
+
+## 5. Caddy
+
+Pakai repo resmi Caddy. Versi di repo bawaan Ubuntu terlalu lama untuk sintaks `basic_auth`.
+
+```sh
+vps$ sudo apt install -y debian-keyring debian-archive-keyring apt-transport-https curl
+vps$ curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | sudo gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
+vps$ curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' | sudo tee /etc/apt/sources.list.d/caddy-stable.list
+vps$ sudo chmod o+r /usr/share/keyrings/caddy-stable-archive-keyring.gpg /etc/apt/sources.list.d/caddy-stable.list
+vps$ sudo apt update && sudo apt install -y caddy
+```
+
+Caddyfile dipasang di langkah 7.
+
+---
+
+## 6. Build dan kirim aplikasi (deploy pertama)
+
+Di laptop, dari root repo. Sesuaikan `GOARCH` dengan hasil langkah 0:
+
+```sh
+laptop$ CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o bookstore .
+laptop$ scp bookstore schema.sql deploy/bookstore.service deploy/Caddyfile deploy/backup.sh <user>@<ip>:~
+```
+
+`CGO_ENABLED=0` menghasilkan binary statis, jadi VPS tidak perlu Go terinstal.
+
+Di VPS:
+
+```sh
+# system user khusus aplikasi: tidak bisa login, tidak punya home
+vps$ sudo useradd --system --no-create-home --shell /usr/sbin/nologin bookstore
+vps$ sudo mkdir -p /opt/bookstore
+vps$ sudo install -m 755 ~/bookstore /opt/bookstore/bookstore
+
+# file rahasia: hanya root yang bisa membaca (systemd membacanya sebagai root)
+vps$ sudo tee /etc/bookstore.env > /dev/null <<'EOF'
+DATABASE_URL=postgres://bookstore:PASSWORD_DB@127.0.0.1:5432/bookstore
+ADDR=127.0.0.1:8080
+ALLOW_RESET=true
+EOF
+vps$ sudo chmod 600 /etc/bookstore.env
+
+# buat tabel
+vps$ psql "postgres://bookstore:PASSWORD_DB@127.0.0.1:5432/bookstore" -f ~/schema.sql
+```
+
+Pasang service:
+
+```sh
+vps$ sudo cp ~/bookstore.service /etc/systemd/system/
+vps$ sudo systemd-analyze verify /etc/systemd/system/bookstore.service
+vps$ sudo systemctl daemon-reload
+vps$ sudo systemctl enable --now bookstore
+vps$ systemctl status bookstore
+vps$ curl localhost:8080/health          # {"status":"ok"}
+```
+
+Melihat log aplikasi:
+
+```sh
+vps$ journalctl -u bookstore -f
+```
+
+---
+
+## 7. Pasang Caddyfile
+
+Buat hash untuk password `basic_auth`:
+
+```sh
+vps$ caddy hash-password --plaintext 'password-untuk-akses-api'
+```
+
+Salin hasilnya (diawali `$2a$...`) ke `~/Caddyfile`, menggantikan `GANTI_DENGAN_HASH_DARI_CADDY_HASH_PASSWORD`.
+
+Lakukan hal yang sama untuk akun intern `dev`: buat hash dari password intern, lalu ganti `GANTI_DENGAN_HASH_PASSWORD_DEV`. Akun `dev` bisa memakai semua endpoint kecuali `/reset`, yang ditolak Caddy dengan 403. Tombol Reset di `/docs` juga otomatis tersembunyi untuk akun ini.
+
+Lalu:
+
+```sh
+vps$ caddy validate --config ~/Caddyfile --adapter caddyfile
+vps$ sudo cp ~/Caddyfile /etc/caddy/Caddyfile
+vps$ sudo systemctl reload caddy
+```
+
+Uji dari laptop:
+
+```sh
+laptop$ curl http://<ip>/health                       # 200, tanpa password
+laptop$ curl -i http://<ip>/books                     # 401, butuh password
+laptop$ curl -u admin:password-untuk-akses-api http://<ip>/books   # 200
+```
+
+> **Keamanan:** selama belum ada domain, koneksi masih HTTP. Password `basic_auth` dan data dikirim tanpa enkripsi. Pakai hanya untuk data latihan.
+
+---
+
+## 8. Backup harian
+
+```sh
+vps$ sudo install -m 755 ~/backup.sh /usr/local/bin/bookstore-backup
+vps$ sudo mkdir -p /var/backups/bookstore
+vps$ sudo chown postgres:postgres /var/backups/bookstore
+vps$ sudo chmod 700 /var/backups/bookstore
+vps$ echo '0 2 * * * postgres /usr/local/bin/bookstore-backup' | sudo tee /etc/cron.d/bookstore-backup
+
+# uji sekali secara manual
+vps$ sudo -u postgres /usr/local/bin/bookstore-backup
+vps$ ls -lh /var/backups/bookstore
+```
+
+Backup berjalan setiap pukul 02:00 dan menyimpan sekitar 7 hari terakhir. Backup ini masih berada di disk yang sama dengan database. Bila datanya sudah penting, salin juga ke luar VPS:
+
+```sh
+# di VPS: salin ke home dengan pemilik kamu sendiri (folder backup hanya bisa dibaca postgres)
+vps$ sudo sh -c 'install -o <user> -m 600 /var/backups/bookstore/*.sql.gz /home/<user>/'
+
+# di laptop: kutip wajib, supaya zsh tidak memproses * secara lokal
+laptop$ mkdir -p backups
+laptop$ scp '<user>@<ip>:~/*.sql.gz' ./backups/
+```
+
+Folder `backups/` di laptop berisi data asli. Jangan di-commit; folder ini sudah ada di `.gitignore`.
+
+---
+
+## 9. Verifikasi dari luar
+
+Dari laptop:
+
+```sh
+laptop$ curl http://<ip>/health
+laptop$ nc -zv -w 3 <ip> 8080      # harus gagal (port tertutup)
+laptop$ nc -zv -w 3 <ip> 5432      # harus gagal (port tertutup)
+```
+
+Smoke test CRUD (ganti `AUTH` dengan user:password basic auth):
+
+```sh
+laptop$ AUTH=admin:password-untuk-akses-api
+laptop$ curl -u $AUTH -X POST http://<ip>/books -d '{"title":"Tes","author":"A","price":1000,"stock":1}'
+laptop$ curl -u $AUTH http://<ip>/books
+laptop$ curl -u $AUTH -X PUT http://<ip>/books/1 -d '{"title":"Tes","author":"A","price":2000,"stock":5}'
+laptop$ curl -u $AUTH -i -X DELETE http://<ip>/books/1
+```
+
+Ulangi pola yang sama untuk `/customers` dan `/users` (contoh body ada di README).
+
+---
+
+## Update aplikasi (deploy berikutnya)
+
+Cukup satu perintah dari laptop, di root repo:
+
+```sh
+laptop$ ./deploy/deploy.sh
+```
+
+Script ini menjalankan test, build, upload, menyimpan versi lama sebagai `bookstore.prev`, memasang versi baru, restart, lalu cek `/health`. Kalau `/health` gagal, script otomatis rollback ke versi lama. Password sudo diminta sekali.
+
+VPS lain atau ARM: `DEPLOY_HOST=user@ip DEPLOY_ARCH=arm64 ./deploy/deploy.sh`.
+
+Bila `schema.sql` berubah, jalankan lagi perintah `psql ... -f schema.sql` dari langkah 6 sebelum deploy. Perintah ini aman diulang, tetapi hanya membuat tabel baru dan tidak mengubah tabel yang sudah ada.
+
+## Rollback manual
+
+Bila versi baru jalan tapi ternyata salah, misalnya ada bug yang tidak tertangkap `/health`:
+
+```sh
+vps$ cd /opt/bookstore
+vps$ sudo cp bookstore.prev bookstore.tmp && sudo mv bookstore.tmp bookstore
+vps$ sudo systemctl restart bookstore
+vps$ curl localhost:8080/health
+```
+
+Binary yang sedang berjalan tidak ditimpa langsung, karena bisa gagal dengan `Text file busy`. Salin ke `.tmp` dulu, lalu `mv`.
+
+## Setelah punya domain
+
+1. Arahkan DNS record `A` domain ke `<ip>`.
+2. Di `/etc/caddy/Caddyfile`, ganti `:80` dengan nama domain, misalnya `api.tokobuku.id`.
+3. `sudo systemctl reload caddy`. Caddy otomatis mengambil sertifikat HTTPS dan mengalihkan HTTP ke HTTPS.
+
+## Troubleshooting
+
+| Gejala | Cek |
+|---|---|
+| `systemctl status bookstore` gagal | `journalctl -u bookstore -n 50`, biasanya `DATABASE_URL` salah |
+| `/health` merespons 503 | `systemctl status postgresql`, password di `/etc/bookstore.env` |
+| Dari luar tidak bisa diakses | `sudo ufw status`, `systemctl status caddy`, `journalctl -u caddy -n 50` |
+| 502 dari Caddy | Aplikasi mati atau `ADDR` tidak sama dengan `127.0.0.1:8080` |

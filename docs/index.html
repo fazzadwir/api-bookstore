@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bookstore API</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0d1117; --panel: #161b22; --border: #30363d; --hover: #1f2630; --active: #1c2b44;
+    --text: #e6edf3; --muted: #9198a1; --focus: #58a6ff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--text); background: var(--bg); }
+  code, textarea, input, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+  code { color: #c9d1d9; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  .layout { display: grid; grid-template-columns: 300px 1fr; min-height: 100vh; }
+
+  /* Sidebar */
+  aside { position: sticky; top: 0; height: 100vh; background: var(--panel); border-right: 1px solid var(--border); padding: 20px 12px; overflow-y: auto; }
+  aside h1 { font-size: 18px; margin: 0 8px 4px; }
+  aside .sub { margin: 0 8px 16px; color: var(--muted); font-size: 13px; }
+  aside h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 18px 8px 6px; }
+  .ep { display: flex; gap: 8px; align-items: center; width: 100%; padding: 7px 8px; border: 0; border-radius: 6px;
+        background: none; cursor: pointer; text-align: left; color: inherit; font: inherit; text-decoration: none; }
+  .ep:hover { background: var(--hover); }
+  .ep[aria-current="true"] { background: var(--active); }
+  .ep:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  .m { display: inline-block; min-width: 56px; padding: 1px 0; border-radius: 4px; text-align: center;
+       font: 700 11px/1.6 ui-monospace, Menlo, monospace; color: #fff; }
+  .GET { background: #1f6feb; } .POST { background: #238636; } .PUT { background: #9e6a03; } .DELETE { background: #da3633; }
+
+  .reset-box { margin: 0 8px 8px; }
+  .reset { width: 100%; padding: 8px 12px; border: 1px solid #f85149; border-radius: 6px; background: transparent;
+           color: #ff9b9b; font: 600 13px system-ui, sans-serif; cursor: pointer; }
+  .reset:hover { background: #3f1515; }
+  .reset:disabled { opacity: .6; cursor: wait; }
+
+  /* Panel utama */
+  main { padding: 28px 32px; max-width: 900px; }
+  .rules { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-bottom: 24px; font-size: 14px; }
+  .rules ul { margin: 4px 0 0; padding-left: 18px; }
+  .group { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 40px 0 0; }
+  .card { padding: 28px 0 36px; border-bottom: 1px solid var(--border); scroll-margin-top: 12px; }
+  .title { margin: 0 0 6px; font-size: 22px; }
+  .endpoint { display: flex; gap: 10px; align-items: center; margin: 0 0 10px; }
+  .ep-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+  .ep-name { font-size: 14px; }
+  .ep-path { font-size: 11px; color: var(--muted); }
+  .desc { margin: 0 0 4px; }
+  .status { margin: 0 0 20px; color: var(--muted); font-size: 14px; }
+  .info { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 4px 16px 12px; margin-bottom: 8px; font-size: 14px; }
+  .info h4 { font-size: 13px; margin: 12px 0 4px; }
+  .info p { margin: 0; }
+  .info ol { margin: 0; padding-left: 20px; }
+  .info li { margin: 2px 0; }
+  .info code { background: var(--bg); padding: 1px 5px; border-radius: 4px; }
+  .muted { color: var(--muted); font-weight: 400; }
+  label { display: block; font-weight: 600; font-size: 13px; margin: 14px 0 6px; }
+  input, textarea { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); }
+  textarea { min-height: 150px; resize: vertical; }
+  .hint { color: var(--muted); font-size: 12px; margin: 4px 0 0; }
+  .send { margin-top: 16px; padding: 10px 20px; border: 0; border-radius: 6px; background: #238636; color: #fff;
+          font: 600 14px system-ui, sans-serif; cursor: pointer; }
+  .send:hover { background: #2ea043; }
+  .send:disabled { opacity: .6; cursor: wait; }
+
+  .result { margin-top: 24px; }
+  .code { display: inline-block; padding: 2px 10px; border-radius: 4px; font-weight: 700; }
+  .ok { background: #12361f; color: #7ee2a0; } .warn { background: #3d2e0a; color: #f5c56b; } .err { background: #3f1515; color: #ff9b9b; }
+  .ms { color: var(--muted); font-size: 13px; margin-left: 8px; }
+  pre { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 12px; overflow: auto; max-height: 420px; margin: 8px 0 0; white-space: pre-wrap; word-break: break-word; }
+
+  @media (max-width: 800px) {
+    .layout { grid-template-columns: 1fr; }
+    aside { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+    main { padding: 20px 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <h1>Bookstore API</h1>
+    <p class="sub">Scroll atau klik untuk lompat ke endpoint.</p>
+    <div class="reset-box" id="resetBox" hidden>
+      <button class="reset" id="reset" type="button">Reset data ke awal</button>
+      <p class="hint" id="resetMsg" role="status">Hapus semua perubahan, kembali ke data dummy.</p>
+    </div>
+    <nav id="list"></nav>
+  </aside>
+
+  <main>
+    <div class="rules">
+      <strong>Aturan umum</strong>
+      <ul>
+        <li>Semua response berupa JSON. Error selalu berbentuk <code>{"error": "pesan"}</code>.</li>
+        <li>List memakai <code>?page=</code> dan <code>?limit=</code> (maksimum 100).</li>
+        <li><code>price</code> dalam rupiah tanpa desimal: <code>85000</code>.</li>
+        <li>Request di halaman ini benar-benar mengubah database.</li>
+      </ul>
+    </div>
+
+    <div id="sections"></div>
+  </main>
+</div>
+
+<!-- Template satu endpoint. Di-clone untuk setiap item di daftar endpoints. -->
+<template id="tpl">
+  <section class="card">
+    <h3 class="title"></h3>
+    <p class="endpoint"><span class="m"></span> <code class="path"></code></p>
+    <p class="desc"></p>
+    <p class="status"></p>
+
+    <div class="info">
+      <h4>Kegunaan</h4>
+      <p class="use"></p>
+      <h4>Yang terjadi di server <span class="muted">(<code class="file"></code>)</span></h4>
+      <ol class="flow"></ol>
+    </div>
+
+    <form>
+      <label class="url-label">URL</label>
+      <input class="url" autocomplete="off" spellcheck="false">
+      <div class="body-wrap">
+        <label class="body-label">Body (JSON)</label>
+        <textarea class="body" spellcheck="false"></textarea>
+        <p class="hint">Coba kosongkan field wajib atau rusak JSON-nya untuk melihat error 400.</p>
+      </div>
+      <button class="send" type="submit">Kirim request</button>
+      <span class="hint">atau Ctrl/Cmd + Enter</span>
+    </form>
+
+    <div class="result" hidden aria-live="polite">
+      <div><span class="code"></span><span class="ms"></span></div>
+      <pre class="out"></pre>
+      <p class="hint">curl yang setara:</p>
+      <pre class="curl"></pre>
+    </div>
+  </section>
+</template>
+
+<script>
+// Daftar endpoint. Tambah endpoint baru di API? Tambahkan juga di sini.
+const book = { title: "Laskar Pelangi", author: "Andrea Hirata", price: 85000, stock: 10 };
+const customer = { name: "Siti", email: "siti@mail.com", phone: "08123456789", address: "Bandung" };
+const user = { name: "Budi", email: "budi.baru@toko.id", password: "rahasia123", role: "staff" };
+
+// Alur standar handler CRUD. Teks di antara `backtick` tampil sebagai kode.
+const flow = {
+  list: (t) => [
+    "Baca `?page` dan `?limit` dari URL dengan `parsePage`. Nilai tidak valid: 400.",
+    `Hitung total data: \`SELECT COUNT(*) FROM ${t}\`.`,
+    `Ambil satu halaman: \`SELECT ... FROM ${t} ORDER BY id LIMIT $1 OFFSET $2\`.`,
+    "Kirim 200 dengan `{data, meta}`. Bila kosong, `data` berisi `[]`.",
+  ],
+  get: (t) => [
+    "Ambil `{id}` dari URL dengan `parseID`. Bukan angka positif: 400.",
+    `Cari datanya: \`SELECT ... FROM ${t} WHERE id = $1\`.`,
+    "Tidak ada baris (`pgx.ErrNoRows`): 404.",
+    "Kirim 200 dengan datanya.",
+  ],
+  create: (t) => [
+    "Baca body dengan `decodeJSON`. JSON rusak: 400.",
+    "Periksa isi field dengan `validate()`. Ada yang salah: 400.",
+    `Simpan: \`INSERT INTO ${t} (...) VALUES (...) RETURNING ...\`. \`RETURNING\` mengembalikan baris baru, termasuk id dari database.`,
+    "Kirim 201 dengan data yang baru dibuat.",
+  ],
+  update: (t) => [
+    "Ambil `{id}` dengan `parseID`, lalu baca body dengan `decodeJSON` dan periksa dengan `validate()`. Salah: 400.",
+    `Ubah: \`UPDATE ${t} SET ..., updated_at = now() WHERE id = $n RETURNING ...\`.`,
+    "Tidak ada baris yang berubah, artinya id tidak ada: 404.",
+    "Kirim 200 dengan data terbaru.",
+  ],
+  remove: (t) => [
+    "Ambil `{id}` dengan `parseID`. Bukan angka positif: 400.",
+    `Hapus: \`DELETE FROM ${t} WHERE id = $1\`.`,
+    "`RowsAffected() == 0`, artinya id tidak ada: 404.",
+    "Kirim 204 tanpa body.",
+  ],
+};
+
+const endpoints = [
+  { group: "Health", name: "Cek Kesehatan Server", method: "GET", path: "/health", file: "main.go",
+    desc: "Cek apakah server dan database hidup.",
+    use: "Dipakai untuk monitoring dan setelah deploy, untuk memastikan aplikasi benar-benar jalan.",
+    flow: ["Kirim `ping` ke database dengan batas waktu 2 detik.", "Gagal: 503 `database unavailable`.", "Berhasil: 200 `{\"status\": \"ok\"}`."],
+    status: "200 sehat, 503 database mati" },
+
+  { group: "Books", name: "Mengambil Semua Buku", method: "GET", path: "/books?page=1&limit=10", file: "books.go", flow: flow.list("books"),
+    desc: "Daftar buku, urut berdasarkan id.",
+    use: "Menampilkan katalog di halaman toko. Ganti `page` untuk melihat halaman berikutnya.",
+    status: "200 OK, 400 page/limit tidak valid" },
+  { group: "Books", name: "Mengambil Satu Buku", method: "GET", path: "/books/1", file: "books.go", flow: flow.get("books"),
+    desc: "Detail satu buku.",
+    use: "Membuka halaman detail buku, misalnya untuk melihat sisa stok.",
+    status: "200 OK, 400 id bukan angka, 404 tidak ditemukan" },
+  { group: "Books", name: "Menambah Buku", method: "POST", path: "/books", body: book, file: "books.go", flow: flow.create("books"),
+    desc: "Tambah buku. title dan author wajib; price dan stock tidak boleh negatif.",
+    use: "Staf memasukkan buku baru ke katalog.",
+    status: "201 dibuat, 400 data tidak valid" },
+  { group: "Books", name: "Mengubah Buku", method: "PUT", path: "/books/1", body: { ...book, stock: 25 }, file: "books.go", flow: flow.update("books"),
+    desc: "Ubah buku. Kirim semua field.",
+    use: "Mengoreksi data buku, mengganti harga, atau menambah stok setelah barang datang.",
+    status: "200 OK, 400 data tidak valid, 404 tidak ditemukan" },
+  { group: "Books", name: "Menghapus Buku", method: "DELETE", path: "/books/1", file: "books.go", flow: flow.remove("books"),
+    desc: "Hapus buku.",
+    use: "Menghapus buku yang tidak dijual lagi.",
+    status: "204 terhapus (tanpa body), 404 tidak ditemukan" },
+
+  { group: "Customers", name: "Mengambil Semua Customer", method: "GET", path: "/customers?page=1&limit=10", file: "customers.go", flow: flow.list("customers"),
+    desc: "Daftar customer.",
+    use: "Melihat daftar pembeli yang pernah terdaftar.",
+    status: "200 OK, 400 page/limit tidak valid" },
+  { group: "Customers", name: "Mengambil Satu Customer", method: "GET", path: "/customers/1", file: "customers.go", flow: flow.get("customers"),
+    desc: "Detail satu customer.",
+    use: "Melihat kontak dan alamat pembeli, misalnya sebelum mengirim pesanan.",
+    status: "200 OK, 400 id bukan angka, 404 tidak ditemukan" },
+  { group: "Customers", name: "Menambah Customer", method: "POST", path: "/customers", body: customer, file: "customers.go", flow: flow.create("customers"),
+    desc: "Tambah customer. Hanya name yang wajib; email harus mengandung @ bila diisi.",
+    use: "Mendaftarkan pembeli baru di kasir.",
+    status: "201 dibuat, 400 data tidak valid" },
+  { group: "Customers", name: "Mengubah Customer", method: "PUT", path: "/customers/1", body: { ...customer, address: "Jakarta" }, file: "customers.go", flow: flow.update("customers"),
+    desc: "Ubah customer. Kirim semua field.",
+    use: "Memperbarui alamat atau nomor telepon pembeli.",
+    status: "200 OK, 400 data tidak valid, 404 tidak ditemukan" },
+  { group: "Customers", name: "Menghapus Customer", method: "DELETE", path: "/customers/1", file: "customers.go", flow: flow.remove("customers"),
+    desc: "Hapus customer.",
+    use: "Menghapus data pembeli, misalnya atas permintaan pembeli itu sendiri.",
+    status: "204 terhapus (tanpa body), 404 tidak ditemukan" },
+
+  { group: "Users", name: "Mengambil Semua User", method: "GET", path: "/users?page=1&limit=10", file: "users.go", flow: flow.list("users"),
+    desc: "Daftar user (staf). Password tidak pernah ditampilkan.",
+    use: "Melihat siapa saja staf yang terdaftar beserta rolenya.",
+    status: "200 OK, 400 page/limit tidak valid" },
+  { group: "Users", name: "Mengambil Satu User", method: "GET", path: "/users/1", file: "users.go", flow: flow.get("users"),
+    desc: "Detail satu user.",
+    use: "Melihat data satu staf. Struct `User` sengaja tidak punya field password, jadi hash tidak mungkin ikut terkirim.",
+    status: "200 OK, 400 id bukan angka, 404 tidak ditemukan" },
+  { group: "Users", name: "Menambah User", method: "POST", path: "/users", body: user, file: "users.go",
+    desc: "Tambah user. role: admin atau staff. Password minimal 8 karakter. Email harus unik.",
+    use: "Admin mendaftarkan staf baru. Nanti di tahap 2, user ini bisa login.",
+    flow: [
+      "Baca body dengan `decodeJSON`, lalu periksa dengan `validate(true)`: password wajib. Salah: 400.",
+      "Ubah password menjadi hash dengan `bcrypt.GenerateFromPassword`. Password asli tidak pernah disimpan.",
+      "Simpan: `INSERT INTO users (name, email, password_hash, role) ... RETURNING ...`.",
+      "Email sudah dipakai: database menolak dengan kode `23505` (UNIQUE), lalu dikirim 409.",
+      "Kirim 201 dengan data user, tanpa password.",
+    ],
+    status: "201 dibuat, 400 data tidak valid, 409 email sudah dipakai" },
+  { group: "Users", name: "Mengubah User", method: "PUT", path: "/users/1", body: { name: "Andi Pratama", email: "andi@toko.id", role: "admin" }, file: "users.go",
+    desc: "Ubah user. Tanpa field password, password lama tetap berlaku.",
+    use: "Mengganti nama, email, atau role staf. Tambahkan field `password` untuk mereset password.",
+    flow: [
+      "Ambil `{id}` dengan `parseID`, lalu baca dan periksa body dengan `validate(false)`: password opsional.",
+      "Bila `password` diisi, buat hash baru dengan bcrypt. Bila kosong, nilainya `nil`.",
+      "Ubah: `UPDATE users SET ..., password_hash = COALESCE($4, password_hash)`. `COALESCE` memakai hash lama bila nilai baru `nil`.",
+      "id tidak ada: 404. Email dipakai user lain: 409.",
+      "Kirim 200 dengan data terbaru.",
+    ],
+    status: "200 OK, 400 data tidak valid, 404 tidak ditemukan, 409 email sudah dipakai" },
+  { group: "Users", name: "Menghapus User", method: "DELETE", path: "/users/1", file: "users.go", flow: flow.remove("users"),
+    desc: "Hapus user.",
+    use: "Menghapus akun staf yang sudah tidak bekerja.",
+    status: "204 terhapus (tanpa body), 404 tidak ditemukan" },
+];
+
+const $ = (id) => document.getElementById(id);
+
+// Ubah "teks `kode` teks" menjadi node teks + <code>. Tanpa innerHTML, jadi aman.
+function withCode(text) {
+  return text.split("`").map((part, i) => {
+    if (i % 2 === 0) return document.createTextNode(part);
+    const c = document.createElement("code");
+    c.textContent = part;
+    return c;
+  });
+}
+
+function curlFor(method, url, body) {
+  let c = "curl";
+  if (method !== "GET") c += " -X " + method;
+  if (!["localhost", "127.0.0.1"].includes(location.hostname)) c += " -u admin";
+  c += " " + location.origin + url;
+  if (body) c += " \\\n  -d '" + body.replace(/'/g, "'\\''") + "'";
+  return c;
+}
+
+// Kirim request untuk satu endpoint, lalu tampilkan hasilnya di section-nya sendiri.
+async function send(ep, card) {
+  const q = (sel) => card.querySelector(sel);
+  const url = q(".url").value.trim();
+  // Body dikirim apa adanya, termasuk JSON yang rusak, supaya error 400 bisa dicoba.
+  const body = ep.body ? q(".body").value : undefined;
+
+  q(".send").disabled = true;
+  const start = performance.now();
+  try {
+    const res = await fetch(url, { method: ep.method, body });
+    const text = await res.text();
+    q(".code").textContent = res.status + " " + res.statusText;
+    q(".code").className = "code " + (res.status < 300 ? "ok" : res.status < 500 ? "warn" : "err");
+    q(".ms").textContent = Math.round(performance.now() - start) + " ms";
+    let pretty = text;
+    try { pretty = JSON.stringify(JSON.parse(text), null, 2); } catch {}
+    q(".out").textContent = pretty || "(tanpa body)";
+  } catch (err) {
+    q(".code").textContent = "Gagal terhubung";
+    q(".code").className = "code err";
+    q(".ms").textContent = "";
+    q(".out").textContent = String(err);
+  } finally {
+    q(".send").disabled = false;
+  }
+  q(".curl").textContent = curlFor(ep.method, url, body);
+  q(".result").hidden = false;
+}
+
+// Buat sidebar dan semua section.
+let lastGroup;
+const links = [];
+endpoints.forEach((ep, i) => {
+  const id = "ep-" + i;
+
+  if (ep.group !== lastGroup) {
+    lastGroup = ep.group;
+    const side = document.createElement("h2");
+    side.textContent = ep.group;
+    $("list").append(side);
+    const main = document.createElement("h2");
+    main.className = "group";
+    main.textContent = ep.group;
+    $("sections").append(main);
+  }
+
+  // Link sidebar
+  const a = document.createElement("a");
+  a.className = "ep";
+  a.href = "#" + id;
+  a.innerHTML = `<span class="m ${ep.method}">${ep.method}</span><span class="ep-text"><span class="ep-name"></span><code class="ep-path"></code></span>`;
+  a.querySelector(".ep-name").textContent = ep.name;
+  a.querySelector(".ep-path").textContent = ep.path.split("?")[0];
+  $("list").append(a);
+  links.push(a);
+
+  // Section
+  const card = $("tpl").content.firstElementChild.cloneNode(true);
+  const q = (sel) => card.querySelector(sel);
+  card.id = id;
+  q(".title").textContent = ep.name;
+  q(".m").textContent = ep.method;
+  q(".m").classList.add(ep.method);
+  q(".path").textContent = ep.path.split("?")[0];
+  q(".desc").textContent = ep.desc;
+  q(".status").textContent = "Kemungkinan status: " + ep.status;
+  q(".use").append(...withCode(ep.use));
+  q(".file").textContent = ep.file;
+  q(".flow").append(...ep.flow.map((step) => {
+    const li = document.createElement("li");
+    li.append(...withCode(step));
+    return li;
+  }));
+  q(".url").id = id + "-url";
+  q(".url-label").htmlFor = id + "-url";
+  q(".url").value = ep.path;
+  if (ep.body) {
+    q(".body").id = id + "-body";
+    q(".body-label").htmlFor = id + "-body";
+    q(".body").value = JSON.stringify(ep.body, null, 2);
+  } else {
+    q(".body-wrap").remove();
+  }
+  q("form").onsubmit = (e) => { e.preventDefault(); send(ep, card); };
+  $("sections").append(card);
+});
+
+// Tandai link sidebar sesuai section yang sedang terlihat saat scroll.
+const observer = new IntersectionObserver((entries) => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    links.forEach((l) => l.setAttribute("aria-current", l.hash === "#" + entry.target.id));
+    links.find((l) => l.hash === "#" + entry.target.id)?.scrollIntoView({ block: "nearest" });
+  }
+}, { rootMargin: "-20% 0px -70% 0px" });
+document.querySelectorAll(".card").forEach((c) => observer.observe(c));
+
+// Tombol reset hanya tampil bila server mengizinkan: GET /reset = 200.
+// 404 berarti reset tidak aktif (ALLOW_RESET), 403 berarti user ini tidak boleh reset.
+fetch("/reset").then((res) => { $("resetBox").hidden = !res.ok; }).catch(() => {});
+
+// Tombol reset: POST /reset mengembalikan database ke isi seed.sql.
+$("reset").onclick = async () => {
+  if (!confirm("Semua data akan dihapus dan diganti data dummy awal. Lanjutkan?")) return;
+  const btn = $("reset"), msg = $("resetMsg");
+  btn.disabled = true;
+  msg.textContent = "Mereset...";
+  try {
+    const res = await fetch("/reset", { method: "POST" });
+    if (res.ok) {
+      msg.textContent = "Selesai: data kembali ke awal (20 buku, 12 customer, 5 user).";
+      document.querySelectorAll(".result").forEach((r) => (r.hidden = true));
+    } else if (res.status === 404) {
+      msg.textContent = "Reset belum aktif di server. Set ALLOW_RESET=true lalu restart.";
+    } else {
+      msg.textContent = "Gagal: " + res.status + " " + (await res.text());
+    }
+  } catch (err) {
+    msg.textContent = "Gagal terhubung: " + err;
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+// Ctrl/Cmd + Enter mengirim form tempat kursor berada.
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) document.activeElement.closest("form")?.requestSubmit();
+});
+</script>
+</body>
+</html>

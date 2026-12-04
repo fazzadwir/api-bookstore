@@ -1,0 +1,103 @@
+package main
+
+// Helper kecil yang dipakai semua handler, supaya format response selalu seragam.
+
+import (
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"net/http"
+	"strconv"
+	"strings"
+
+	"github.com/jackc/pgx/v5/pgconn"
+)
+
+const maxBodyBytes = 1 << 20 // 1 MB
+
+// writeJSON mengirim response JSON dengan status code tertentu.
+func writeJSON(w http.ResponseWriter, status int, data any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	json.NewEncoder(w).Encode(data)
+}
+
+// writeError mengirim error dengan format {"error": "..."}.
+func writeError(w http.ResponseWriter, status int, msg string) {
+	writeJSON(w, status, map[string]string{"error": msg})
+}
+
+// serverError mencatat error asli ke log, tapi client hanya menerima pesan umum.
+// Detail error database tidak boleh bocor ke client.
+func serverError(w http.ResponseWriter, err error) {
+	slog.Error("internal error", "err", err)
+	writeError(w, http.StatusInternalServerError, "internal server error")
+}
+
+// decodeJSON membaca body request ke dalam dst. Body dibatasi 1 MB.
+func decodeJSON(w http.ResponseWriter, r *http.Request, dst any) error {
+	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
+	if err := json.NewDecoder(r.Body).Decode(dst); err != nil {
+		return errors.New("body harus JSON yang valid")
+	}
+	return nil
+}
+
+// parseID mengambil {id} dari path dan memastikan nilainya bilangan bulat positif.
+func parseID(r *http.Request) (int64, error) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || id < 1 {
+		return 0, errors.New("id harus bilangan bulat positif")
+	}
+	return id, nil
+}
+
+// Page menyimpan parameter pagination dari query ?page=&limit=.
+type Page struct {
+	Page  int `json:"page"`
+	Limit int `json:"limit"`
+	Total int `json:"total"`
+}
+
+// Offset = jumlah baris yang dilewati sebelum halaman ini.
+func (p Page) Offset() int { return (p.Page - 1) * p.Limit }
+
+// parsePage membaca ?page= (default 1) dan ?limit= (default 10, maksimum 100).
+func parsePage(r *http.Request) (Page, error) {
+	p := Page{Page: 1, Limit: 10}
+	q := r.URL.Query()
+
+	if s := q.Get("page"); s != "" {
+		n, err := strconv.Atoi(s)
+		if err != nil || n < 1 {
+			return p, errors.New("page harus bilangan bulat >= 1")
+		}
+		p.Page = n
+	}
+	if s := q.Get("limit"); s != "" {
+		n, err := strconv.Atoi(s)
+		if err != nil || n < 1 {
+			return p, errors.New("limit harus bilangan bulat >= 1")
+		}
+		p.Limit = min(n, 100)
+	}
+	return p, nil
+}
+
+// List adalah bentuk response untuk endpoint list: {"data": [...], "meta": {...}}.
+type List[T any] struct {
+	Data []T  `json:"data"`
+	Meta Page `json:"meta"`
+}
+
+// isUniqueViolation bernilai true bila error berasal dari constraint UNIQUE di Postgres.
+func isUniqueViolation(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23505"
+}
+
+// validEmail sengaja dibuat sederhana: cukup ada "@" di tengah.
+func validEmail(s string) bool {
+	i := strings.Index(s, "@")
+	return i > 0 && i < len(s)-1
+}

@@ -1,0 +1,28 @@
+# Systemd unit untuk Bookstore API.
+# Pasang: sudo cp deploy/bookstore.service /etc/systemd/system/
+#         sudo systemctl daemon-reload && sudo systemctl enable --now bookstore
+
+[Unit]
+Description=Bookstore API
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=simple
+User=bookstore
+Group=bookstore
+WorkingDirectory=/opt/bookstore
+ExecStart=/opt/bookstore/bookstore
+# Berisi DATABASE_URL dan ADDR. File ini rahasia: chmod 600, milik root.
+EnvironmentFile=/etc/bookstore.env
+Restart=on-failure
+RestartSec=3
+
+# Hardening dasar: service tidak bisa menulis ke sistem dan tidak bisa naik hak akses.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
