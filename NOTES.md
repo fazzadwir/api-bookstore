@@ -83,7 +83,7 @@ sudo cp ~/Caddyfile.new /etc/caddy/Caddyfile
 sudo systemctl reload caddy
 ```
 
-Setiap update UI, dari folder `slicing-bookstore`:
+Setiap update UI, dari folder `slicing-bookstore` (butuh `DEPLOY_HOST`, lihat "Mesin deploy baru"):
 
 ```sh
 ./deploy.sh
@@ -92,6 +92,48 @@ Setiap update UI, dari folder `slicing-bookstore`:
 Cek: buka `http://<ip-vps>/app/`, masuk dengan akun `admin` atau `dev`, lalu pastikan daftar buku tampil. Password salah harus memunculkan pesan di halaman login, bukan pop-up browser. Login sebagai `dev` lalu buka `http://<ip-vps>/reset`: harus tetap `403`.
 
 Rollback UI: `cd /opt/slicing-bookstore && sudo rm -rf dist && sudo mv dist.prev dist`. Rollback Caddyfile: `sudo cp /etc/caddy/Caddyfile.prev /etc/caddy/Caddyfile && sudo systemctl reload caddy`.
+
+## Mesin deploy baru
+
+Mesin yang hanya untuk coding cukup mengikuti README ("Setup di mesin baru"). Mesin yang juga dipakai untuk deploy butuh tiga hal tambahan.
+
+### 1. SSH key
+
+VPS hanya menerima login SSH memakai key (password ditolak), jadi `ssh-copy-id` tidak bisa dipakai. Daftarkan key mesin baru dari mesin yang sudah punya akses:
+
+```sh
+# di mesin baru
+ls ~/.ssh/id_ed25519.pub || ssh-keygen -t ed25519
+cat ~/.ssh/id_ed25519.pub            # salin satu baris ini
+
+# di mesin lama (yang sudah bisa ssh)
+echo 'ssh-ed25519 AAAA...isi-key... nama@mesin-baru' | ssh fazza@<ip-vps> 'cat >> ~/.ssh/authorized_keys'
+
+# cek dari mesin baru
+ssh fazza@<ip-vps> hostname     # harus menampilkan: web-porto
+```
+
+Bila mesin tidak dipakai lagi, hapus barisnya dari `~/.ssh/authorized_keys` di VPS.
+
+### 2. Alamat VPS untuk deploy UI
+
+Repo `slicing-bookstore` public, jadi alamat VPS tidak ditulis di sana. Simpan di shell:
+
+```sh
+echo 'export DEPLOY_HOST=fazza@<ip-vps>' >> ~/.zshrc
+```
+
+`./deploy/deploy.sh` di repo ini sudah memakai alamat itu sebagai default.
+
+### 3. Secret dari password manager
+
+Tidak ada di repo mana pun:
+
+| Secret | Dipakai saat |
+|---|---|
+| Password sudo user `fazza` di VPS | setiap deploy (pasang file, restart service) |
+| Password basic auth `admin` / `dev` | login `/docs` dan UI `/app/` |
+| Password database (isi `/etc/bookstore.env`) | hanya bila VPS di-setup ulang dari nol |
 
 ## Rollback manual
 

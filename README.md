@@ -21,9 +21,21 @@ Stack: Go (hanya `net/http` bawaan), PostgreSQL, driver `pgx`.
 5. `users.go`: pola yang sama, ditambah hash password dan email unik
 6. `api_test.go`: cara menguji semua endpoint di atas
 
+## Setup di mesin baru
+
+Repo ini private. Akun GitHub kamu harus punya akses ke `fazzadwir/api-bookstore`. UI admin ada di repo terpisah, [slicing-bookstore](https://github.com/fazzadwir/slicing-bookstore). Clone keduanya berdampingan:
+
+```sh
+gh auth login                                     # sekali per mesin
+gh repo clone fazzadwir/api-bookstore learn-api
+git clone https://github.com/fazzadwir/slicing-bookstore.git
+```
+
+Untuk jalan di laptop tidak ada secret yang perlu disalin. Mesin yang juga dipakai untuk deploy butuh langkah tambahan: lihat [NOTES.md](NOTES.md), bagian "Mesin deploy baru".
+
 ## Menjalankan di laptop
 
-Prasyarat: Go >= 1.22 dan PostgreSQL.
+Prasyarat: Go 1.27.4+ (sesuai `go.mod`) dan PostgreSQL.
 
 macOS (Homebrew):
 
@@ -32,11 +44,7 @@ brew install go postgresql@17
 brew services start postgresql@17
 ```
 
-Ubuntu:
-
-```sh
-sudo apt install golang postgresql
-```
+Ubuntu: `sudo apt install postgresql`. Paket `golang` dari apt biasanya terlalu lama, jadi pasang Go dari https://go.dev/dl/.
 
 Buat database dan tabel:
 
@@ -72,6 +80,9 @@ Environment variable yang dipakai:
 | `DATABASE_URL` | ya | - | `postgres://user:pass@localhost:5432/bookstore` |
 | `ADDR` | tidak | `:8080` | `127.0.0.1:8080` |
 | `ALLOW_RESET` | tidak | mati | `true` untuk mengaktifkan `POST /reset` dan tombol **Reset data** di `/docs` |
+| `TEST_DATABASE_URL` | hanya untuk test DB | - | `postgres://localhost:5432/bookstore_test` (lihat bagian test) |
+
+Tidak ada file `.env`: program membaca environment variable langsung. Di laptop cukup `export`; di VPS nilainya ada di `/etc/bookstore.env` (hanya bisa dibaca root, tidak ada di repo).
 
 > `POST /reset` menghapus **semua** data lalu mengisi ulang dari `seed.sql`. Aktifkan hanya di database latihan.
 
