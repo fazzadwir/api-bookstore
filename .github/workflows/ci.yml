@@ -1,0 +1,67 @@
+# CI/CD Bookstore API.
+#   - Setiap PR dan push ke main: go vet + semua test (termasuk test database).
+#   - Push ke main yang lolos test: deploy ke VPS dengan ./deploy/deploy.sh (script yang sama
+#     dengan deploy manual dari laptop).
+# Secret (Settings > Secrets and variables > Actions): DEPLOY_SSH_KEY, DEPLOY_HOST, DEPLOY_KNOWN_HOSTS.
+# Cara membuatnya: docs/deploy.md langkah 10.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      # Database kosong khusus test, versi sama dengan VPS (Ubuntu 24.04 = Postgres 16).
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: bookstore
+          POSTGRES_PASSWORD: bookstore
+          POSTGRES_DB: bookstore_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      TEST_DATABASE_URL: postgres://bookstore:bookstore@localhost:5432/bookstore_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f schema.sql
+      - run: go vet ./...
+      - run: go test -v ./...
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # Deploy satu per satu; deploy yang sedang jalan tidak pernah dibatalkan di tengah jalan.
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: SSH key dan host key VPS
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Deploy
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: ./deploy/deploy.sh
