@@ -268,30 +268,129 @@ Ulangi pola yang sama untuk `/customers` dan `/users` (contoh body ada di README
 
 ---
 
+## 10. User deploy untuk CI/CD
+
+Deploy (dari GitHub Actions maupun dari laptop) login sebagai user `deploy`, bukan user pribadi. User ini:
+
+- login hanya dengan SSH key (tidak punya password),
+- memiliki `/opt/bookstore` dan `/opt/slicing-bookstore`, jadi bisa memasang binary dan UI tanpa sudo,
+- hanya boleh menjalankan satu perintah sudo: `systemctl restart bookstore`.
+
+Binary API tetap dijalankan systemd sebagai user `bookstore`, bukan sebagai `deploy` atau root.
+
+### a. Buat key khusus CI (di laptop)
+
+Key ini hanya untuk GitHub Actions. Private key-nya nanti disimpan di GitHub secret, lalu dihapus dari laptop.
+
+```sh
+laptop$ KEYDIR=$(mktemp -d)
+laptop$ ssh-keygen -t ed25519 -N '' -C github-actions -f "$KEYDIR/id_ed25519"
+
+# authorized_keys user deploy = key CI + key laptop kamu sendiri (untuk deploy manual)
+laptop$ cat "$KEYDIR/id_ed25519.pub" ~/.ssh/id_ed25519.pub > "$KEYDIR/authorized_keys"
+laptop$ scp "$KEYDIR/authorized_keys" <user>@<ip>:~/deploy_authorized_keys
+```
+
+Jangan tutup terminal ini: `$KEYDIR` dipakai lagi di langkah c.
+
+### b. Buat user deploy (di VPS)
+
+```sh
+laptop$ ssh <user>@<ip>
+
+vps$ sudo adduser --disabled-password --gecos '' deploy
+vps$ sudo install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
+vps$ sudo install -m 600 -o deploy -g deploy ~/deploy_authorized_keys /home/deploy/.ssh/authorized_keys
+vps$ rm ~/deploy_authorized_keys
+
+# folder aplikasi jadi milik deploy (folder UI dibuat dulu bila belum ada)
+vps$ sudo mkdir -p /opt/slicing-bookstore
+vps$ sudo chown -R deploy:deploy /opt/bookstore /opt/slicing-bookstore
+```
+
+Izin sudo terbatas. Selalu edit lewat `visudo`: file sudoers yang salah tulis bisa mematikan `sudo` untuk semua user.
+
+```sh
+vps$ sudo visudo -f /etc/sudoers.d/deploy
+```
+
+Isi file dengan satu baris ini, simpan, keluar:
+
+```
+deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart bookstore
+```
+
+```sh
+vps$ sudo visudo -c                      # semua file harus "parsed OK"
+vps$ ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub   # catat fingerprint untuk langkah c
+```
+
+Uji dari laptop:
+
+```sh
+laptop$ ssh deploy@<ip> 'sudo -n systemctl restart bookstore && sleep 2 && curl -fsS localhost:8080/health'   # {"status":"ok"}
+laptop$ ssh deploy@<ip> 'sudo -n whoami'         # harus DITOLAK ("a password is required")
+laptop$ ssh deploy@<ip> 'touch /opt/bookstore/x /opt/slicing-bookstore/x && rm /opt/bookstore/x /opt/slicing-bookstore/x'   # tanpa error
+```
+
+### c. Secret di GitHub (di laptop)
+
+```sh
+laptop$ ssh-keyscan -t ed25519 <ip> > "$KEYDIR/known_hosts"
+laptop$ ssh-keygen -lf "$KEYDIR/known_hosts"     # fingerprint HARUS sama dengan hasil di VPS (langkah b)
+
+laptop$ for repo in fazzadwir/api-bookstore fazzadwir/slicing-bookstore; do
+  gh secret set DEPLOY_SSH_KEY     -R "$repo" < "$KEYDIR/id_ed25519"
+  gh secret set DEPLOY_KNOWN_HOSTS -R "$repo" < "$KEYDIR/known_hosts"
+  gh secret set DEPLOY_HOST        -R "$repo" --body "deploy@<ip>"
+done
+laptop$ gh secret list -R fazzadwir/api-bookstore      # tiga nama secret
+laptop$ gh secret list -R fazzadwir/slicing-bookstore  # tiga nama secret
+
+laptop$ rm -rf "$KEYDIR"                         # private key CI hanya tersisa di GitHub
+```
+
+### Cabut atau ganti key
+
+- **Mesin laptop tidak dipakai lagi:** hapus barisnya dari `/home/deploy/.ssh/authorized_keys` (`sudo nano`).
+- **Key CI bocor atau rutin diganti:** hapus baris berakhiran `github-actions` dari file yang sama, lalu ulangi langkah a (tanpa `cat ~/.ssh/...`, cukup tambahkan baris key baru dengan `sudo tee -a`) dan langkah c. Deploy otomatis gagal sampai secret baru terpasang.
+- **Matikan akses deploy sepenuhnya:** `sudo usermod --expiredate 1 deploy`.
+
+---
+
 ## Update aplikasi (deploy berikutnya)
 
-Cukup satu perintah dari laptop, di root repo:
+Normalnya otomatis: setiap push ke `main` yang lolos test di-deploy oleh GitHub Actions (lihat "Pipeline" di bawah). Deploy manual dari laptop, di root repo:
 
 ```sh
 laptop$ ./deploy/deploy.sh
 ```
 
-Script ini menjalankan test, build, upload, menyimpan versi lama sebagai `bookstore.prev`, memasang versi baru, restart, lalu cek `/health`. Kalau `/health` gagal, script otomatis rollback ke versi lama. Password sudo diminta sekali.
+Script ini menjalankan test, build, upload, menyimpan versi lama sebagai `bookstore.prev`, memasang versi baru, restart, lalu cek `/health`. Kalau `/health` gagal, script otomatis rollback ke versi lama. Script login sebagai `deploy@<ip>` (langkah 10), jadi tidak ada prompt password.
 
 VPS lain atau ARM: `DEPLOY_HOST=user@ip DEPLOY_ARCH=arm64 ./deploy/deploy.sh`.
 
 Bila `schema.sql` berubah, jalankan lagi perintah `psql ... -f schema.sql` dari langkah 6 sebelum deploy. Perintah ini aman diulang, tetapi hanya membuat tabel baru dan tidak mengubah tabel yang sudah ada.
+
+### Pipeline
+
+Deploy otomatis memakai `.github/workflows/ci.yml`: setiap PR dan push ke `main` menjalankan `go vet` dan semua test (dengan Postgres 16 sementara). Push ke `main` yang lolos lalu menjalankan `./deploy/deploy.sh` dengan secret `DEPLOY_SSH_KEY`, `DEPLOY_HOST`, dan `DEPLOY_KNOWN_HOSTS` (langkah 10). Log ada di tab Actions. Untuk mematikan deploy otomatis: `gh workflow disable ci -R fazzadwir/api-bookstore`.
+
+Pipeline tidak memasang `schema.sql`: pasang skema di VPS (lihat di atas) sebelum merge ke `main`.
 
 ## Rollback manual
 
 Bila versi baru jalan tapi ternyata salah, misalnya ada bug yang tidak tertangkap `/health`:
 
 ```sh
+laptop$ ssh deploy@<ip>
 vps$ cd /opt/bookstore
-vps$ sudo cp bookstore.prev bookstore.tmp && sudo mv bookstore.tmp bookstore
-vps$ sudo systemctl restart bookstore
+vps$ cp bookstore.prev bookstore.tmp && mv bookstore.tmp bookstore
+vps$ sudo -n systemctl restart bookstore
 vps$ curl localhost:8080/health
 ```
+
+Revert juga commit-nya di `main`; kalau tidak, deploy otomatis berikutnya memasang lagi versi itu.
 
 Binary yang sedang berjalan tidak ditimpa langsung, karena bisa gagal dengan `Text file busy`. Salin ke `.tmp` dulu, lalu `mv`.
 
