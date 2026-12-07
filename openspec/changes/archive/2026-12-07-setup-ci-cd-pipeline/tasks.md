@@ -32,7 +32,7 @@ Repo UI: `/Users/fazza/Documents/Fazza/Code/slicing-bookstore`. Langkah bertanda
 
 - [x] 5.1 Merge PR API ke `main`; verifikasi di tab Actions job `deploy` lulus, log berisi "OK: versi baru jalan", dan `curl http://<ip-vps>/health` merespons `200`
 - [x] 5.2 Merge PR UI ke `main`; verifikasi job `deploy` lulus dan `http://<ip-vps>/app/` menampilkan versi baru (cek nama file asset di `index.html` berubah) serta login `admin` menampilkan daftar buku
-- [ ] 5.3 Push dua commit kecil (mis. komentar) ke `main` API berturut-turut; verifikasi deploy kedua menunggu deploy pertama selesai (status "Waiting"/pending di tab Actions) dan keduanya lulus
+- [x] 5.3 Push dua commit kecil (mis. komentar) ke `main` API berturut-turut; verifikasi deploy kedua menunggu deploy pertama selesai (status "Waiting"/pending di tab Actions) dan keduanya lulus
 - [x] 5.4 Cek batas akses: `ssh deploy@<ip-vps> 'sudo -n systemctl restart caddy'` ditolak, dan `grep -rE '157\.20\.254\.30|PRIVATE KEY' .github` di kedua repo kosong
 
 ## Workflow follow-up
