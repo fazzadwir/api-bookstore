@@ -23,11 +23,10 @@ Stack: Go (hanya `net/http` bawaan), PostgreSQL, driver `pgx`.
 
 ## Setup di mesin baru
 
-Repo ini private. Akun GitHub kamu harus punya akses ke `fazzadwir/api-bookstore`. UI admin ada di repo terpisah, [slicing-bookstore](https://github.com/fazzadwir/slicing-bookstore). Clone keduanya berdampingan:
+UI admin ada di repo terpisah, [slicing-bookstore](https://github.com/fazzadwir/slicing-bookstore). Clone keduanya berdampingan:
 
 ```sh
-gh auth login                                     # sekali per mesin
-gh repo clone fazzadwir/api-bookstore learn-api
+git clone https://github.com/fazzadwir/api-bookstore.git learn-api
 git clone https://github.com/fazzadwir/slicing-bookstore.git
 ```
 

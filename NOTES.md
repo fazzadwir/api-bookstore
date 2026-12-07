@@ -140,15 +140,15 @@ ssh deploy@<ip-vps> hostname    # harus menampilkan: web-porto
 
 Bila mesin tidak dipakai lagi, hapus barisnya dari `~/.ssh/authorized_keys` milik kedua user di VPS.
 
-### 2. Alamat VPS untuk deploy UI
+### 2. Alamat VPS
 
-Repo `slicing-bookstore` public, jadi alamat VPS tidak ditulis di sana. Simpan di shell:
+Kedua repo public, jadi alamat VPS tidak ditulis di repo mana pun (di dokumen ini ditulis `<ip-vps>`). Ambil IP-nya dari password manager, lalu simpan di shell:
 
 ```sh
 echo 'export DEPLOY_HOST=deploy@<ip-vps>' >> ~/.zshrc
 ```
 
-`./deploy/deploy.sh` di repo ini sudah memakai alamat itu sebagai default.
+`./deploy/deploy.sh` (repo ini) dan `./deploy.sh` (repo UI) membaca alamat itu dan berhenti bila kosong.
 
 ### 3. Secret dari password manager
 

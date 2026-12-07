@@ -13,10 +13,11 @@
 #
 # Login sebagai user `deploy` (docs/deploy.md langkah 10): pemilik /opt/bookstore dan hanya boleh
 # `sudo systemctl restart bookstore`, jadi tidak ada prompt password.
-# Ganti tujuan tanpa mengedit file: DEPLOY_HOST=user@ip DEPLOY_ARCH=arm64 ./deploy/deploy.sh
+# Alamat VPS tidak ditulis di repo (repo public): isi DEPLOY_HOST, lihat NOTES.md "Mesin deploy baru".
+#   DEPLOY_HOST=deploy@ip-vps ./deploy/deploy.sh         (ARM: tambah DEPLOY_ARCH=arm64)
 set -euo pipefail
 
-HOST="${DEPLOY_HOST:-deploy@<ip-vps>}"
+HOST="${DEPLOY_HOST:?isi DEPLOY_HOST, contoh: DEPLOY_HOST=deploy@ip-vps ./deploy/deploy.sh}"
 ARCH="${DEPLOY_ARCH:-amd64}" # amd64 untuk x86_64, arm64 untuk aarch64 (cek: ssh $HOST uname -m)
 
 cd "$(dirname "$0")/.."
