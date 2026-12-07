@@ -17,8 +17,8 @@ Repo UI: `/Users/fazza/Documents/Fazza/Code/slicing-bookstore`. Langkah bertanda
 ## 3. Pipeline API (`api-bookstore`)
 
 - [x] 3.1 Tulis `.github/workflows/ci.yml`: trigger `push` ke `main` + `pull_request`; job `test` dengan service `postgres:16` (health check `pg_isready`), `actions/setup-go` dari `go.mod`, `psql -f schema.sql`, `go vet ./...`, `go test ./...` dengan `TEST_DATABASE_URL`; job `deploy` (`needs: test`, `if` push ke `refs/heads/main`, `concurrency: {group: deploy, cancel-in-progress: false}`) yang menulis `~/.ssh/id_ed25519` (600) dan `~/.ssh/known_hosts` dari secret lalu menjalankan `./deploy/deploy.sh` dengan `DEPLOY_HOST`; verifikasi file lolos `actionlint` (bila terpasang) atau `python3 -c 'import yaml,sys;yaml.safe_load(open(sys.argv[1]))'`, dan `grep -E '157\.20|BEGIN OPENSSH'` di file workflow kosong
-- [ ] 3.2 Push ke branch baru dan buka PR; verifikasi di `gh pr checks` job `test` lulus, log `go test` menunjukkan test di `api_test.go` jalan (`go test -v` atau tidak ada pesan "TEST_DATABASE_URL kosong"), dan job `deploy` berstatus skipped
-- [ ] 3.3 Buat commit percobaan di branch yang membuat satu test gagal, push; verifikasi job `test` gagal di PR, lalu revert commit itu
+- [x] 3.2 Push ke branch baru dan buka PR; verifikasi di `gh pr checks` job `test` lulus, log `go test` menunjukkan test di `api_test.go` jalan (`go test -v` atau tidak ada pesan "TEST_DATABASE_URL kosong"), dan job `deploy` berstatus skipped
+- [x] 3.3 Buat commit percobaan di branch yang membuat satu test gagal, push; verifikasi job `test` gagal di PR, lalu revert commit itu
 - [x] 3.4 Tambah bagian "Pipeline" di `NOTES.md` dan `docs/deploy.md` (alur `push main -> test -> deploy`, tempat melihat log di tab Actions, cara mematikan workflow, aturan: pasang `schema.sql` di VPS sebelum merge ke `main`); verifikasi tautan dan nama secret di dokumen sama dengan workflow
 
 ## 4. Pipeline UI (`slicing-bookstore`)
@@ -26,7 +26,7 @@ Repo UI: `/Users/fazza/Documents/Fazza/Code/slicing-bookstore`. Langkah bertanda
 - [ ] 4.1 Ubah `deploy.sh`: `ssh -t` jadi `ssh`, operasi di `/opt/slicing-bookstore` tanpa `sudo`, setelah `mv dist.tmp dist` cek `curl -fsS -o /dev/null localhost/app/`; bila gagal kembalikan `dist.prev` dan `exit 1`; verifikasi `bash -n deploy.sh` lolos dan `DEPLOY_HOST=deploy@<ip-vps> ./deploy.sh` dari laptop selesai tanpa prompt password, lalu `http://<ip-vps>/app/` tetap bisa login
 - [x] 4.2 Tulis `.github/workflows/ci.yml` di repo UI: trigger sama; job `test` dengan `actions/setup-node` (Node 24, cache npm), `npm ci`, `npm test`, `npm run build`; job `deploy` dengan pola SSH, `if`, dan `concurrency` yang sama seperti 3.1, lalu `npm ci` dan `./deploy.sh`; verifikasi YAML valid dan tidak ada IP maupun key di file
 - [x] 4.3 Perbarui `README.md` repo UI: deploy otomatis dari `main`, tiga secret yang dibutuhkan (tanpa nilainya), deploy manual memakai `DEPLOY_HOST=deploy@<ip>`; verifikasi README tidak memuat IP VPS
-- [ ] 4.4 Push ke branch baru, buka PR di `slicing-bookstore`; verifikasi `gh pr checks` job `test` lulus dan `deploy` skipped
+- [x] 4.4 Push ke branch baru, buka PR di `slicing-bookstore`; verifikasi `gh pr checks` job `test` lulus dan `deploy` skipped
 
 ## 5. Integrasi
 
