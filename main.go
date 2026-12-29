@@ -50,6 +50,12 @@ func main() {
 	}
 	defer db.Close()
 
+	// Kosong di laptop. Di server, user contoh tidak boleh memakai password yang tertulis di repo.
+	if err := replaceSeedPassword(context.Background(), db); err != nil {
+		slog.Error("gagal mengganti password user contoh", "err", err)
+		os.Exit(1)
+	}
+
 	handler, err := newHandler(db)
 	if err != nil {
 		slog.Error("JWT_SECRET tidak valid", "err", err)
@@ -122,6 +128,7 @@ func newMux(db *pgxpool.Pool, secret []byte) *http.ServeMux {
 	registerBookRoutes(mux, db)
 	registerCategoryRoutes(mux, db)
 	registerCoverRoutes(mux, db)
+	registerStoreRoutes(mux, db) // etalase untuk pembeli, terbuka tanpa login
 	registerCustomerRoutes(mux, db)
 	registerUserRoutes(mux, db)
 	registerAuthRoutes(mux, db, secret)

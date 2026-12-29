@@ -42,8 +42,28 @@ func setup(t *testing.T) (http.Handler, *pgxpool.Pool) {
 		t.Fatal(err)
 	}
 	t.Setenv("COVER_DIR", t.TempDir()) // cover hasil upload test ikut terhapus
-	secret := []byte("rahasia-khusus-test-minimal-32-karakter")
-	return checkToken(db, secret, newMux(db, secret)), db
+	return asAdmin(db), db
+}
+
+var testSecret = []byte("rahasia-khusus-test-minimal-32-karakter")
+
+// newAPI adalah handler yang sama dengan server asli: tanpa token dibalas 401.
+func newAPI(db *pgxpool.Pool) http.Handler {
+	return checkToken(db, testSecret, newMux(db, testSecret))
+}
+
+// asAdmin menjalankan request tanpa token sebagai admin, supaya test CRUD tidak perlu login dulu.
+// Request yang membawa token tetap dicek seperti biasa. Test hak akses memakai newAPI.
+func asAdmin(db *pgxpool.Pool) http.Handler {
+	mux := newMux(db, testSecret)
+	real := checkToken(db, testSecret, mux)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "" {
+			real.ServeHTTP(w, r)
+			return
+		}
+		mux.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), userKey{}, User{Role: "admin"})))
+	})
 }
 
 // do mengirim request ke handler dan mengembalikan status + body.

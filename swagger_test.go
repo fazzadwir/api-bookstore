@@ -28,7 +28,9 @@ func TestSwaggerPage(t *testing.T) {
 	}
 }
 
-func TestSwaggerSpecMatchesRoutes(t *testing.T) {
+// specRoutes membaca semua route dari openapi.json, misalnya "GET /books/{id}".
+func specRoutes(t *testing.T) map[string]bool {
+	t.Helper()
 	raw, err := os.ReadFile("docs/swagger/openapi.json")
 	if err != nil {
 		t.Fatal(err)
@@ -47,6 +49,11 @@ func TestSwaggerSpecMatchesRoutes(t *testing.T) {
 			}
 		}
 	}
+	return inSpec
+}
+
+func TestSwaggerSpecMatchesRoutes(t *testing.T) {
+	inSpec := specRoutes(t)
 
 	// Kumpulkan semua route dari kode, misalnya mux.HandleFunc("GET /books/{id}", ...).
 	inCode := map[string]bool{}

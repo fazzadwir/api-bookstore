@@ -67,7 +67,6 @@ func TestRegisterApproveLogin(t *testing.T) {
 
 	// Menyetujui: harus login, dan harus admin.
 	approve := fmt.Sprintf("/users/%d/approve", u.ID)
-	expect(t, h, "POST", approve, "", 401)
 	admin := login(t, h, "andi@toko.id", "rahasia123")
 	expectAs(t, h, admin, "POST", "/users/99999/approve", "", 404)
 	expectAs(t, h, admin, "POST", "/users/abc/approve", "", 400)
@@ -103,7 +102,7 @@ func TestRegisterValidation(t *testing.T) {
 	}
 }
 
-// Hak akses request yang membawa token: staff hanya membaca, admin boleh semua.
+// Hak akses per role: staff hanya membaca, admin boleh semua.
 func TestTokenRoles(t *testing.T) {
 	h, _ := setup(t)
 	expect(t, h, "POST", "/users", andi, 201)
@@ -131,32 +130,117 @@ func TestTokenRoles(t *testing.T) {
 	expectAs(t, h, admin, "POST", "/books", buku, 403)
 }
 
-// Caddy melepas basic auth untuk "Authorization: Bearer ...", jadi request seperti itu tidak boleh
-// lolos tanpa token yang sah, di endpoint mana pun.
-func TestBadTokenNeverPasses(t *testing.T) {
-	h, _ := setup(t)
-	for _, values := range [][]string{
-		{"Bearer x"}, {"Bearer "}, {"bearer x"}, {"BEARER  x.y.z"},
-		{"Basic eDp5", "Bearer x"}, {"Bearer x", "Basic eDp5"},
-	} {
-		for _, path := range []string{"/books", "/users", "/health", "/docs", "/tidak-ada"} {
-			req := httptest.NewRequest("GET", path, nil)
-			req.Header["Authorization"] = values
+// checkToken adalah satu-satunya penjaga API, jadi setiap route yang tidak terbuka harus menolak
+// request tanpa token yang sah. Daftar route-nya dari openapi.json, jadi endpoint baru ikut dicek.
+func TestLoginRequired(t *testing.T) {
+	_, db := setup(t)
+	t.Setenv("ALLOW_RESET", "true")
+	api := newAPI(db)
+
+	public := map[string]bool{
+		"GET /health": true, "POST /auth/register": true, "POST /auth/login": true, "GET /covers/{file}": true,
+		"GET /store/books": true, "GET /store/books/{id}": true, "GET /store/categories": true,
+	}
+	routes := specRoutes(t)
+	routes["GET /tidak-ada"] = true
+	for route := range routes {
+		method, path, _ := strings.Cut(route, " ")
+		path = strings.NewReplacer("{id}", "1", "{file}", "x.png").Replace(path)
+		for _, header := range []string{"", "Basic eDp5", "Bearer x", "Bearer ", "bearer x", "BEARER  x.y.z"} {
+			req := httptest.NewRequest(method, path, strings.NewReader("{}"))
+			if header != "" {
+				req.Header.Set("Authorization", header)
+			}
 			rec := httptest.NewRecorder()
-			h.ServeHTTP(rec, req)
-			if rec.Code != 401 {
-				t.Errorf("%q %s: status %d, want 401", values, path, rec.Code)
+			api.ServeHTTP(rec, req)
+			wrongLogin := strings.Contains(rec.Body.String(), "belum login") || strings.Contains(rec.Body.String(), "token tidak valid")
+			if public[route] == wrongLogin || (!public[route] && rec.Code != 401) {
+				t.Errorf("%s dengan %q: status %d, body %s", route, header, rec.Code, rec.Body)
 			}
 		}
 	}
-	// Basic auth milik Caddy diteruskan seperti biasa.
-	req := httptest.NewRequest("GET", "/books", nil)
-	req.Header.Set("Authorization", "Basic eDp5")
-	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, req)
-	if rec.Code != 200 {
-		t.Errorf("basic auth: status %d, want 200", rec.Code)
+
+	for _, path := range []string{"/docs", "/swagger/", "/swagger/openapi.json"} {
+		expect(t, api, "GET", path, "", 200)
 	}
+	// Alamat yang menyamar sebagai alamat terbuka hanya dialihkan ke alamat aslinya, yang tetap dikunci.
+	for _, path := range []string{"/store/../users", "/covers/../users", "/swagger/%2e%2e/users", "/store//../users"} {
+		if code, body := do(t, api, "GET", path, ""); code == 200 || strings.Contains(body, "email") {
+			t.Errorf("GET %s: status %d, body %s", path, code, body)
+		}
+	}
+	if code, _ := do(t, api, "DELETE", "/store/../users/1", ""); code/100 == 2 {
+		t.Errorf("DELETE lewat /store/..: status %d", code)
+	}
+}
+
+func TestRegisterLimit(t *testing.T) {
+	h, db := setup(t)
+	_, err := db.Exec(context.Background(), `INSERT INTO users (name, email, password_hash, role, status)
+		SELECT 'X', 'x' || n || '@toko.id', 'x', 'staff', 'pending' FROM generate_series(1, 100) n`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	expect(t, h, "POST", "/auth/register", fitri, 429)
+	expect(t, h, "DELETE", "/users/1", "", 204)
+	expect(t, h, "POST", "/auth/register", fitri, 201)
+}
+
+// Di server, user contoh tidak boleh memakai password yang tertulis di repo, juga setelah reset.
+func TestSeedPassword(t *testing.T) {
+	if strings.Count(seedSQL, seedPasswordHash) != 5 {
+		t.Fatal("seedPasswordHash tidak sama dengan hash di seed.sql")
+	}
+	h, db := setup(t)
+	ctx := context.Background()
+	stored := func() (n int) {
+		t.Helper()
+		if err := db.QueryRow(ctx, "SELECT COUNT(*) FROM users WHERE password_hash = $1", seedPasswordHash).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	t.Setenv("ALLOW_RESET", "true")
+	h = asAdmin(db)
+
+	t.Setenv("SEED_PASSWORD", "") // laptop: password contoh tetap dipakai
+	expect(t, h, "POST", "/reset", "", 200)
+	if n := stored(); n != 5 {
+		t.Fatalf("user contoh = %d, want 5", n)
+	}
+
+	t.Setenv("SEED_PASSWORD", "pendek")
+	if err := replaceSeedPassword(ctx, db); err == nil {
+		t.Error("SEED_PASSWORD pendek diterima")
+	}
+
+	// Saat aplikasi mulai: hanya password contoh yang diganti.
+	expect(t, h, "PUT", "/users/2", `{"name":"Budi","email":"budi@toko.id","role":"staff","password":"password-budi"}`, 200)
+	t.Setenv("SEED_PASSWORD", "password-server-uji")
+	if err := replaceSeedPassword(ctx, db); err != nil {
+		t.Fatal(err)
+	}
+	expect(t, h, "POST", "/auth/login", `{"email":"andi@toko.id","password":"rahasia123"}`, 401)
+	login(t, h, "budi@toko.id", "password-budi")
+	admin := login(t, h, "andi@toko.id", "password-server-uji")
+
+	// Setelah reset pun password contoh tidak kembali.
+	expectAs(t, h, admin, "POST", "/reset", "", 200)
+	if n := stored(); n != 0 {
+		t.Errorf("password contoh kembali setelah reset: %d user", n)
+	}
+	login(t, h, "eko@toko.id", "password-server-uji")
+}
+
+func TestResetRoles(t *testing.T) {
+	_, db := setup(t)
+	t.Setenv("ALLOW_RESET", "true")
+	h := asAdmin(db)
+	expect(t, h, "POST", "/users", budi, 201)
+	staff := login(t, h, "budi@toko.id", "rahasia123")
+	expectAs(t, h, staff, "GET", "/reset", "", 403)
+	expectAs(t, h, staff, "POST", "/reset", "", 403)
+	expect(t, h, "GET", "/reset", "", 200)
 }
 
 func TestTokenEnds(t *testing.T) {
@@ -167,7 +251,6 @@ func TestTokenEnds(t *testing.T) {
 	token := login(t, h, "budi@toko.id", "rahasia123")
 	expectAs(t, h, token, "POST", "/auth/logout", "", 204)
 	expectAs(t, h, token, "GET", "/auth/me", "", 401)
-	expect(t, h, "POST", "/auth/logout", "", 401)
 
 	// Mengubah nama tidak mematikan token, mengganti password iya.
 	token = login(t, h, "budi@toko.id", "rahasia123")
@@ -186,7 +269,6 @@ func TestTokenEnds(t *testing.T) {
 	expectAs(t, h, token, "GET", "/auth/me", "", 200)
 	expect(t, h, "DELETE", "/users/1", "", 204)
 	expectAs(t, h, token, "GET", "/auth/me", "", 401)
-	expect(t, h, "GET", "/auth/me", "", 401)
 }
 
 func TestLoginWrongAndLocked(t *testing.T) {

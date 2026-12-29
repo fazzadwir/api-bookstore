@@ -119,7 +119,7 @@ vps$ sudo ss -tlnp | grep 5432     # harus 127.0.0.1:5432, bukan 0.0.0.0:5432
 
 ## 5. Caddy
 
-Pakai repo resmi Caddy. Versi di repo bawaan Ubuntu terlalu lama untuk sintaks `basic_auth`.
+Pakai repo resmi Caddy, karena versi di repo bawaan Ubuntu tertinggal jauh.
 
 ```sh
 vps$ sudo apt install -y debian-keyring debian-archive-keyring apt-transport-https curl
@@ -139,7 +139,7 @@ Di laptop, dari root repo. Sesuaikan `GOARCH` dengan hasil langkah 0:
 
 ```sh
 laptop$ CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o bookstore .
-laptop$ scp bookstore schema.sql deploy/bookstore.service deploy/Caddyfile deploy/backup.sh <user>@<ip>:~
+laptop$ scp bookstore schema.sql seed.sql deploy/bookstore.service deploy/Caddyfile deploy/backup.sh <user>@<ip>:~
 ```
 
 `CGO_ENABLED=0` menghasilkan binary statis, jadi VPS tidak perlu Go terinstal.
@@ -154,16 +154,19 @@ vps$ sudo install -m 755 ~/bookstore /opt/bookstore/bookstore
 
 # file rahasia: hanya root yang bisa membaca (systemd membacanya sebagai root)
 # buat kunci token login: openssl rand -hex 32, lalu isikan ke JWT_SECRET
+# buat password untuk user contoh: openssl rand -hex 12, lalu isikan ke SEED_PASSWORD.
+# Password contoh di seed.sql tertulis di repo public, jadi SEED_PASSWORD wajib diisi di server.
 vps$ sudo tee /etc/bookstore.env > /dev/null <<'EOF'
 DATABASE_URL=postgres://bookstore:PASSWORD_DB@127.0.0.1:5432/bookstore
 ADDR=127.0.0.1:8080
 ALLOW_RESET=true
 JWT_SECRET=HASIL_OPENSSL_RAND
+SEED_PASSWORD=PASSWORD_USER_CONTOH
 EOF
 vps$ sudo chmod 600 /etc/bookstore.env
 
-# buat tabel
-vps$ psql "postgres://bookstore:PASSWORD_DB@127.0.0.1:5432/bookstore" -f ~/schema.sql
+# buat tabel, lalu isi data contoh (termasuk admin pertama, andi@toko.id)
+vps$ psql "postgres://bookstore:PASSWORD_DB@127.0.0.1:5432/bookstore" -f ~/schema.sql -f ~/seed.sql
 ```
 
 Pasang service:
@@ -187,20 +190,17 @@ vps$ journalctl -u bookstore -f
 
 ## 7. Pasang Caddyfile
 
-Buat hash untuk password `basic_auth`:
+Caddy hanya meneruskan request. Yang menolak request tanpa login adalah API sendiri, jadi pastikan dulu versi API yang jalan memang menolaknya:
 
 ```sh
-vps$ caddy hash-password --plaintext 'password-untuk-akses-api'
+vps$ curl -s -o /dev/null -w '%{http_code}\n' localhost:8080/books     # harus 401
 ```
 
-Salin hasilnya (diawali `$2a$...`) ke `~/Caddyfile`, menggantikan `GANTI_DENGAN_HASH_DARI_CADDY_HASH_PASSWORD`.
-
-Lakukan hal yang sama untuk akun intern `dev`: buat hash dari password intern, lalu ganti `GANTI_DENGAN_HASH_PASSWORD_DEV`. Akun `dev` bisa memakai semua endpoint kecuali `/reset`, yang ditolak Caddy dengan 403. Tombol Reset di `/docs` juga otomatis tersembunyi untuk akun ini.
-
-Lalu:
+Kalau hasilnya 200, jangan lanjut: tanpa penolakan itu, siapa pun bisa mengubah data. Kalau sudah 401:
 
 ```sh
 vps$ caddy validate --config ~/Caddyfile --adapter caddyfile
+vps$ sudo cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.prev
 vps$ sudo cp ~/Caddyfile /etc/caddy/Caddyfile
 vps$ sudo systemctl reload caddy
 ```
@@ -208,12 +208,13 @@ vps$ sudo systemctl reload caddy
 Uji dari laptop:
 
 ```sh
-laptop$ curl http://<ip>/health                       # 200, tanpa password
-laptop$ curl -i http://<ip>/books                     # 401, butuh password
-laptop$ curl -u admin:password-untuk-akses-api http://<ip>/books   # 200
+laptop$ curl http://<ip>/health                       # 200
+laptop$ curl http://<ip>/store/books                  # 200, etalase untuk pembeli
+laptop$ curl -i http://<ip>/books                     # 401, harus login
+laptop$ curl -i http://<ip>/auth/login -d '{"email":"andi@toko.id","password":"rahasia123"}'   # 401, password contoh tidak berlaku
 ```
 
-> **Keamanan:** selama belum ada domain, koneksi masih HTTP. Password `basic_auth` dan data dikirim tanpa enkripsi. Pakai hanya untuk data latihan.
+> **Keamanan:** selama belum ada domain, koneksi masih HTTP. Password dan token dikirim tanpa enkripsi. Pakai hanya untuk data latihan.
 
 ---
 
@@ -256,14 +257,15 @@ laptop$ nc -zv -w 3 <ip> 8080      # harus gagal (port tertutup)
 laptop$ nc -zv -w 3 <ip> 5432      # harus gagal (port tertutup)
 ```
 
-Smoke test CRUD (ganti `AUTH` dengan user:password basic auth):
+Smoke test CRUD (`SEED_PASSWORD` dari langkah 6):
 
 ```sh
-laptop$ AUTH=admin:password-untuk-akses-api
-laptop$ curl -u $AUTH -X POST http://<ip>/books -d '{"title":"Tes","author":"A","price":1000,"stock":1}'
-laptop$ curl -u $AUTH http://<ip>/books
-laptop$ curl -u $AUTH -X PUT http://<ip>/books/1 -d '{"title":"Tes","author":"A","price":2000,"stock":5}'
-laptop$ curl -u $AUTH -i -X DELETE http://<ip>/books/1
+laptop$ TOKEN=$(curl -s http://<ip>/auth/login -d '{"email":"andi@toko.id","password":"SEED_PASSWORD"}' | jq -r .token)
+laptop$ AUTH="Authorization: Bearer $TOKEN"
+laptop$ curl -H "$AUTH" -X POST http://<ip>/books -d '{"title":"Tes","author":"A","price":1000,"stock":1}'    # catat id-nya
+laptop$ curl -H "$AUTH" "http://<ip>/books?q=Tes"
+laptop$ curl -H "$AUTH" -X PUT http://<ip>/books/<id> -d '{"title":"Tes","author":"A","price":2000,"stock":5}'
+laptop$ curl -H "$AUTH" -i -X DELETE http://<ip>/books/<id>
 ```
 
 Ulangi pola yang sama untuk `/customers` dan `/users` (contoh body ada di README).

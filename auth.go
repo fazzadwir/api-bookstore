@@ -26,6 +26,8 @@ import (
 const (
 	tokenTTL = 8 * time.Hour // kira-kira satu hari kerja
 
+	maxPending = 100 // pendaftar yang belum disetujui; lebih dari ini pendaftaran ditutup sementara
+
 	maxLoginFails   = 5 // salah password berturut-turut sebelum email dikunci sementara
 	loginLockWindow = 15 * time.Minute
 )
@@ -69,29 +71,34 @@ func tokenUser(ctx context.Context, db *pgxpool.Pool, secret []byte, token strin
 	return u, err
 }
 
-// checkToken berjalan sebelum semua route. Request yang membawa token dicek di sini:
-//   - token salah: 401, apa pun endpoint-nya
+// isPublic menentukan endpoint yang bisa dibuka tanpa login. Endpoint baru otomatis butuh login,
+// kecuali sengaja ditambahkan di sini.
+func isPublic(path string) bool {
+	switch path {
+	case "/health", "/docs", "/swagger", "/auth/register", "/auth/login":
+		return true
+	}
+	return strings.HasPrefix(path, "/swagger/") || // halaman dokumentasi
+		strings.HasPrefix(path, "/covers/") || // <img> tidak bisa mengirim token
+		strings.HasPrefix(path, "/store/") // etalase untuk pembeli (store.go)
+}
+
+// checkToken berjalan sebelum semua route, dan menjadi satu-satunya penjaga API:
+//   - endpoint di isPublic: diteruskan, token tidak dibaca
+//   - tanpa token atau token salah: 401
 //   - staff hanya boleh membaca, sedangkan mengubah data (POST, PUT, DELETE) hanya admin
-//
-// Request tanpa token diteruskan seperti biasa. Di VPS, request itu sudah dijaga basic auth Caddy.
-// Aturan di Caddyfile bergantung pada fungsi ini: Caddy melepas basic auth untuk request bertoken.
 func checkToken(db *pgxpool.Pool, secret []byte, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Lebih dari satu header Authorization ditolak: Caddy bisa membaca yang satu dan kita yang lain.
-		values := r.Header.Values("Authorization")
-		if len(values) > 1 {
-			writeError(w, http.StatusUnauthorized, errToken.Error())
-			return
-		}
-		var scheme, token string
-		if len(values) == 1 {
-			scheme, token, _ = strings.Cut(values[0], " ")
-		}
-		if !strings.EqualFold(scheme, "Bearer") {
+		if isPublic(r.URL.Path) {
 			next.ServeHTTP(w, r)
 			return
 		}
 
+		scheme, token, _ := strings.Cut(r.Header.Get("Authorization"), " ")
+		if !strings.EqualFold(scheme, "Bearer") {
+			writeError(w, http.StatusUnauthorized, "belum login")
+			return
+		}
 		u, err := tokenUser(r.Context(), db, secret, strings.TrimSpace(token))
 		if errors.Is(err, errToken) {
 			writeError(w, http.StatusUnauthorized, err.Error())
@@ -110,13 +117,10 @@ func checkToken(db *pgxpool.Pool, secret []byte, next http.Handler) http.Handler
 	})
 }
 
-// requireLogin mengembalikan user yang login, atau menulis 401 bila request tidak membawa token.
-func requireLogin(w http.ResponseWriter, r *http.Request) (User, bool) {
-	u, ok := r.Context().Value(userKey{}).(User)
-	if !ok {
-		writeError(w, http.StatusUnauthorized, "belum login")
-	}
-	return u, ok
+// currentUser mengembalikan user yang login. checkToken sudah memastikan user-nya ada.
+func currentUser(r *http.Request) User {
+	u, _ := r.Context().Value(userKey{}).(User)
+	return u
 }
 
 // loginLimiter menghitung login gagal per email. Disimpan di memori: cukup untuk satu server,
@@ -184,6 +188,17 @@ func registerAuthRoutes(mux *http.ServeMux, db *pgxpool.Pool, secret []byte) {
 		user := UserInput{Name: in.Name, Email: in.Email, Password: in.Password, Role: "staff"}
 		if err := user.validate(true); err != nil {
 			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+
+		// Pendaftaran terbuka untuk umum, jadi jangan biarkan pendaftar palsu memenuhi database.
+		var pending int
+		if err := db.QueryRow(r.Context(), "SELECT COUNT(*) FROM users WHERE status = 'pending'").Scan(&pending); err != nil {
+			serverError(w, err)
+			return
+		}
+		if pending >= maxPending {
+			writeError(w, http.StatusTooManyRequests, "terlalu banyak pendaftar yang belum disetujui, coba lagi nanti")
 			return
 		}
 
@@ -270,31 +285,23 @@ func registerAuthRoutes(mux *http.ServeMux, db *pgxpool.Pool, secret []byte) {
 
 	// GET /auth/me
 	mux.HandleFunc("GET /auth/me", func(w http.ResponseWriter, r *http.Request) {
-		if u, ok := requireLogin(w, r); ok {
-			writeJSON(w, http.StatusOK, u)
-		}
+		writeJSON(w, http.StatusOK, currentUser(r))
 	})
 
 	// POST /auth/logout. JWT tidak bisa ditarik satu per satu, jadi semua token user ini dimatikan:
 	// logout di satu perangkat berarti logout di semua perangkat.
 	mux.HandleFunc("POST /auth/logout", func(w http.ResponseWriter, r *http.Request) {
-		u, ok := requireLogin(w, r)
-		if !ok {
-			return
-		}
-		if _, err := db.Exec(r.Context(), "UPDATE users SET token_version = token_version + 1 WHERE id = $1", u.ID); err != nil {
+		_, err := db.Exec(r.Context(), "UPDATE users SET token_version = token_version + 1 WHERE id = $1", currentUser(r).ID)
+		if err != nil {
 			serverError(w, err)
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
 
-	// POST /users/{id}/approve. Menolak pendaftar = DELETE /users/{id}.
+	// POST /users/{id}/approve. Hanya admin, karena staff sudah ditolak di checkToken.
+	// Menolak pendaftar = DELETE /users/{id}.
 	mux.HandleFunc("POST /users/{id}/approve", func(w http.ResponseWriter, r *http.Request) {
-		// Yang login pasti admin: staff sudah ditolak di checkToken.
-		if _, ok := requireLogin(w, r); !ok {
-			return
-		}
 		id, err := parseID(r)
 		if err != nil {
 			writeError(w, http.StatusBadRequest, err.Error())

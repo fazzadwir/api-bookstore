@@ -153,6 +153,40 @@ func scanBook(row pgx.Row) (Book, error) {
 	return b, nil
 }
 
+// listBooks mengambil satu halaman buku sesuai filter, dan mengisi page.Total.
+// Dipakai back office (GET /books) dan etalase pembeli (GET /store/books).
+func listBooks(ctx context.Context, db *pgxpool.Pool, f bookFilter, page *Page) ([]Book, error) {
+	// Filter yang kosong selalu bernilai benar, jadi satu query cukup untuk semua kombinasi.
+	const where = ` WHERE ($1::text = '' OR b.title ILIKE $1 OR b.author ILIKE $1 OR b.isbn ILIKE $1)
+		AND ($2::bigint = 0 OR b.category_id = $2)
+		AND ($3::text = '' OR b.status = $3)
+		AND ($4::text = '' OR c.slug = $4)
+		AND (NOT $5::boolean OR b.stock > 0)`
+	args := []any{f.pattern, f.categoryID, f.status, f.categorySlug, f.inStock}
+
+	if err := db.QueryRow(ctx, "SELECT COUNT(*)"+bookFrom+where, args...).Scan(&page.Total); err != nil {
+		return nil, err
+	}
+
+	rows, err := db.Query(ctx,
+		"SELECT "+bookColumns+bookFrom+where+" ORDER BY "+f.orderBy+" LIMIT $6 OFFSET $7",
+		append(args, page.Limit, page.Offset())...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	books := []Book{} // bukan nil, supaya JSON-nya [] dan bukan null
+	for rows.Next() {
+		b, err := scanBook(rows)
+		if err != nil {
+			return nil, err
+		}
+		books = append(books, b)
+	}
+	return books, rows.Err()
+}
+
 func getBook(ctx context.Context, db *pgxpool.Pool, id int64) (Book, error) {
 	return scanBook(db.QueryRow(ctx, "SELECT "+bookColumns+bookFrom+" WHERE b.id = $1", id))
 }
@@ -188,20 +222,29 @@ type bookFilter struct {
 	categoryID int64  // 0 = semua kategori
 	status     string // kosong = semua status
 	orderBy    string
+
+	// Hanya dipakai etalase pembeli (store.go).
+	categorySlug string // kosong = semua kategori
+	inStock      bool   // true = hanya yang stoknya masih ada
+}
+
+// searchPattern mengubah kata kunci dari client menjadi pola ILIKE. Kosong = tanpa pencarian.
+func searchPattern(s string) string {
+	s = strings.TrimSpace(cleanText(s))
+	if s == "" {
+		return ""
+	}
+	if isbn, ok := normalizeISBN(s); ok {
+		s = isbn // supaya ISBN dengan tanda hubung tetap ketemu
+	}
+	// % dan _ punya arti khusus di ILIKE, jadi diberi \ supaya dicari apa adanya.
+	return "%" + strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s) + "%"
 }
 
 func parseBookFilter(r *http.Request) (bookFilter, error) {
 	q := r.URL.Query()
-	f := bookFilter{status: q.Get("status")}
+	f := bookFilter{pattern: searchPattern(q.Get("q")), status: q.Get("status")}
 
-	if s := strings.TrimSpace(q.Get("q")); s != "" {
-		if isbn, ok := normalizeISBN(s); ok {
-			s = isbn // supaya ISBN dengan tanda hubung tetap ketemu
-		}
-		// % dan _ punya arti khusus di ILIKE, jadi diberi \ supaya dicari apa adanya.
-		s = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
-		f.pattern = "%" + s + "%"
-	}
 	if s := q.Get("category_id"); s != "" {
 		id, err := strconv.ParseInt(s, 10, 64)
 		if err != nil || id < 1 {
@@ -235,36 +278,8 @@ func registerBookRoutes(mux *http.ServeMux, db *pgxpool.Pool) {
 			return
 		}
 
-		// Filter yang kosong selalu bernilai benar, jadi satu query cukup untuk semua kombinasi.
-		const where = ` WHERE ($1::text = '' OR b.title ILIKE $1 OR b.author ILIKE $1 OR b.isbn ILIKE $1)
-			AND ($2::bigint = 0 OR b.category_id = $2)
-			AND ($3::text = '' OR b.status = $3)`
-		args := []any{f.pattern, f.categoryID, f.status}
-
-		if err := db.QueryRow(r.Context(), "SELECT COUNT(*) FROM books b"+where, args...).Scan(&page.Total); err != nil {
-			serverError(w, err)
-			return
-		}
-
-		rows, err := db.Query(r.Context(),
-			"SELECT "+bookColumns+bookFrom+where+" ORDER BY "+f.orderBy+" LIMIT $4 OFFSET $5",
-			append(args, page.Limit, page.Offset())...)
+		books, err := listBooks(r.Context(), db, f, &page)
 		if err != nil {
-			serverError(w, err)
-			return
-		}
-		defer rows.Close()
-
-		books := []Book{} // bukan nil, supaya JSON-nya [] dan bukan null
-		for rows.Next() {
-			b, err := scanBook(rows)
-			if err != nil {
-				serverError(w, err)
-				return
-			}
-			books = append(books, b)
-		}
-		if err := rows.Err(); err != nil {
 			serverError(w, err)
 			return
 		}

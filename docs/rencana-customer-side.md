@@ -7,11 +7,11 @@ Tujuan: backend siap dipakai toko online untuk pembeli, tanpa merusak back offic
 | Tahap | Isi | Hasil yang terlihat |
 |---|---|---|
 | 1. Katalog lengkap (backend selesai) | data buku lengkap, kategori, cover, cari dan filter | buku tampil seperti di toko sungguhan |
-| 2. Etalase publik | endpoint baca buku tanpa login, khusus pembeli | halaman depan toko bisa dibuat |
+| 2. Etalase publik (backend selesai) | endpoint baca buku tanpa login, khusus pembeli | halaman depan toko bisa dibuat |
 | 3. Akun pembeli | daftar, login, profil, alamat | pembeli punya akun sendiri |
 | 4. Pesanan | pesan buku, stok berkurang, status pesanan | alur belanja dari awal sampai selesai |
 
-Tahap 1 dirinci di `openspec/changes/katalog-buku-lengkap/`. Tahap 2 sampai 4 dirinci satu per satu saat tahap sebelumnya selesai.
+Tahap 1 dirinci di `openspec/changes/katalog-buku-lengkap/`, tahap 2 di `openspec/changes/etalase-publik/`. Akun server (basic auth) dihapus lewat `openspec/changes/login-wajib/`. Tahap 3 dan 4 dirinci satu per satu saat tahap sebelumnya selesai.
 
 ## Tahap 1. Katalog lengkap
 
@@ -44,5 +44,5 @@ Tahap 1 dirinci di `openspec/changes/katalog-buku-lengkap/`. Tahap 2 sampai 4 di
 ## Syarat sebelum pembeli boleh masuk
 
 - HTTPS dan domain di server, karena password dan alamat pembeli dikirim lewat jaringan.
-- API menolak request back office tanpa token, dan UI admin sudah memakai token.
-- Password contoh `rahasia123` diganti atau user contohnya dihapus.
+- UI admin memakai token login. API sudah menolak request back office tanpa token, jadi UI yang lama tidak bisa dipakai dengan versi ini.
+- `SEED_PASSWORD` diisi di server, supaya password contoh di repo tidak berlaku di sana.

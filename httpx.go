@@ -115,6 +115,12 @@ func (o *Optional[T]) UnmarshalJSON(b []byte) error {
 	return json.Unmarshal(b, &o.Value)
 }
 
+// cleanText membuang karakter yang tidak bisa disimpan Postgres (NUL dan UTF-8 rusak).
+// Tanpa ini, ?q=%00 dari siapa pun berakhir sebagai error 500.
+func cleanText(s string) string {
+	return strings.ReplaceAll(strings.ToValidUTF8(s, ""), "\x00", "")
+}
+
 // validEmail sengaja dibuat sederhana: cukup ada "@" di tengah.
 func validEmail(s string) bool {
 	i := strings.Index(s, "@")

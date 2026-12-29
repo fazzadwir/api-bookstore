@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Bookstore API",
-    "version": "1.3.0",
-    "description": "API untuk mengelola buku, customer, dan user toko.\n\n- Klik endpoint, lalu **Try it out** dan **Execute**. Request-nya benar-benar mengubah database.\n- Error dari endpoint selalu berbentuk `{\"error\": \"pesan\"}`. Alamat yang salah (404) dan metode yang salah (405) dibalas teks biasa.\n- Isi request paling besar 1 MB, dan cover paling besar 2 MB.\n- **Token login:** panggil `POST /auth/login`, dan tokennya otomatis terpasang di **Authorize**. Dengan token, staff hanya boleh membaca, sedangkan admin boleh mengubah data.\n- **Tanpa token:** di laptop semua endpoint terbuka. Di VPS, akun yang dipakai saat membuka halaman ini yang berlaku.\n- Pesanan belum ada di API, jadi belum tercantum di sini."
+    "version": "1.4.0",
+    "description": "API untuk mengelola buku, customer, dan user toko.\n\n- Klik endpoint, lalu **Try it out** dan **Execute**. Request-nya benar-benar mengubah database.\n- Error dari endpoint selalu berbentuk `{\"error\": \"pesan\"}`. Alamat yang salah (404) dan metode yang salah (405) dibalas teks biasa.\n- Isi request paling besar 1 MB, dan cover paling besar 2 MB.\n- **Login dulu:** panggil `POST /auth/login`, dan tokennya otomatis terpasang di **Authorize**. Tanpa token, endpoint back office dibalas 401. Staff hanya boleh membaca, sedangkan admin boleh mengubah data.\n- **Akun contoh:** di laptop, `andi@toko.id` (admin) dan `budi@toko.id` (staff) memakai password `rahasia123`. Di server password-nya berbeda, tanyakan ke pemilik server.\n- **Terbuka tanpa login:** semua alamat yang diawali `/store` (etalase untuk pembeli), gambar cover, daftar, dan login.\n- Pesanan belum ada di API, jadi belum tercantum di sini."
   },
   "servers": [
     {
@@ -12,7 +12,6 @@
     }
   ],
   "security": [
-    {},
     {
       "tokenLogin": []
     }
@@ -42,8 +41,12 @@
       "description": "Staf toko"
     },
     {
+      "name": "Etalase",
+      "description": "Halaman toko untuk pembeli, terbuka tanpa login"
+    },
+    {
       "name": "Data latihan",
-      "description": "Hanya aktif dengan `ALLOW_RESET=true`"
+      "description": "Hanya aktif dengan `ALLOW_RESET=true`, dan hanya untuk admin"
     }
   ],
   "paths": {
@@ -54,7 +57,7 @@
         ],
         "operationId": "health",
         "summary": "Cek kesehatan server",
-        "description": "Memastikan server dan database hidup. Di VPS, alamat ini terbuka tanpa akun.",
+        "description": "Memastikan server dan database hidup. Terbuka tanpa login.",
         "security": [],
         "responses": {
           "200": {
@@ -1008,9 +1011,6 @@
                 }
               }
             }
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
           },
           "404": {
             "description": "Tidak ada cover dengan nama itu.",
@@ -2490,9 +2490,6 @@
               }
             }
           },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
           "409": {
             "description": "Email sudah dipakai user lain.",
             "content": {
@@ -2505,6 +2502,24 @@
                     "summary": "email sudah dipakai",
                     "value": {
                       "error": "email sudah dipakai"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Sudah ada 100 pendaftar yang belum disetujui.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "terlalu-1": {
+                    "summary": "terlalu banyak pendaftar yang belum disetujui, coba lagi nanti",
+                    "value": {
+                      "error": "terlalu banyak pendaftar yang belum disetujui, coba lagi nanti"
                     }
                   }
                 }
@@ -2662,11 +2677,6 @@
         "operationId": "me",
         "summary": "Siapa yang sedang login",
         "description": "Data pemilik token. Dipakai UI saat dibuka, untuk memutuskan tampil halaman login atau aplikasi.",
-        "security": [
-          {
-            "tokenLogin": []
-          }
-        ],
         "responses": {
           "200": {
             "description": "User yang sedang login.",
@@ -2688,28 +2698,7 @@
             }
           },
           "401": {
-            "description": "Request tidak membawa token, atau tokennya tidak berlaku lagi.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "examples": {
-                  "belum-1": {
-                    "summary": "belum login",
-                    "value": {
-                      "error": "belum login"
-                    }
-                  },
-                  "token-2": {
-                    "summary": "token tidak valid atau sudah kedaluwarsa",
-                    "value": {
-                      "error": "token tidak valid atau sudah kedaluwarsa"
-                    }
-                  }
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unauthorized"
           },
           "500": {
             "$ref": "#/components/responses/ServerError"
@@ -2725,38 +2714,12 @@
         "operationId": "logout",
         "summary": "Logout",
         "description": "Mematikan semua token user ini, jadi berlaku untuk semua perangkatnya.",
-        "security": [
-          {
-            "tokenLogin": []
-          }
-        ],
         "responses": {
           "204": {
             "description": "Token tidak berlaku lagi, tanpa isi."
           },
           "401": {
-            "description": "Request tidak membawa token, atau tokennya tidak berlaku lagi.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "examples": {
-                  "belum-1": {
-                    "summary": "belum login",
-                    "value": {
-                      "error": "belum login"
-                    }
-                  },
-                  "token-2": {
-                    "summary": "token tidak valid atau sudah kedaluwarsa",
-                    "value": {
-                      "error": "token tidak valid atau sudah kedaluwarsa"
-                    }
-                  }
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unauthorized"
           },
           "500": {
             "$ref": "#/components/responses/ServerError"
@@ -2786,11 +2749,6 @@
         "operationId": "approveUser",
         "summary": "Menyetujui pendaftar",
         "description": "Mengubah status menjadi `active`. Harus memakai token admin. Untuk menolak pendaftar, hapus user-nya.",
-        "security": [
-          {
-            "tokenLogin": []
-          }
-        ],
         "responses": {
           "200": {
             "description": "Akun aktif dan bisa login.",
@@ -2830,28 +2788,7 @@
             }
           },
           "401": {
-            "description": "Request tidak membawa token, atau tokennya tidak berlaku lagi.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "examples": {
-                  "belum-1": {
-                    "summary": "belum login",
-                    "value": {
-                      "error": "belum login"
-                    }
-                  },
-                  "token-2": {
-                    "summary": "token tidak valid atau sudah kedaluwarsa",
-                    "value": {
-                      "error": "token tidak valid atau sudah kedaluwarsa"
-                    }
-                  }
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
             "$ref": "#/components/responses/Forbidden"
@@ -2880,6 +2817,303 @@
         }
       }
     },
+    "/store/books": {
+      "get": {
+        "tags": [
+          "Etalase"
+        ],
+        "operationId": "listStoreBook",
+        "summary": "Mengambil buku di toko",
+        "description": "Buku yang tampil untuk pembeli, dari yang terbaru. Buku `draft` tidak pernah muncul. `meta.total` menghitung hasil setelah difilter.",
+        "security": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Kata yang dicari di judul, penulis, atau ISBN.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "description": "`slug` kategori, misalnya `novel`. Yang tidak dikenal menghasilkan daftar kosong.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "in_stock",
+            "in": "query",
+            "description": "`true` hanya menampilkan buku yang masih tersedia.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Urutan. Default `newest`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "newest",
+                "title",
+                "price_asc",
+                "price_desc"
+              ],
+              "default": "newest"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreBookList"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "id": 1,
+                      "title": "Laskar Pelangi",
+                      "author": "Andrea Hirata",
+                      "price": 85000,
+                      "available": true,
+                      "isbn": "",
+                      "publisher": "Bentang Pustaka",
+                      "published_year": 2005,
+                      "pages": 529,
+                      "language": "Indonesia",
+                      "description": "Sepuluh anak Belitung bersekolah di gedung yang hampir roboh, ditemani dua guru yang tidak mau menyerah. Cerita tentang persahabatan, mimpi, dan harga sebuah pendidikan.",
+                      "category": {
+                        "id": 1,
+                        "name": "Novel",
+                        "slug": "novel"
+                      },
+                      "cover_url": "/covers/laskar-pelangi.png"
+                    }
+                  ],
+                  "meta": {
+                    "page": 1,
+                    "limit": 1,
+                    "total": 1
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parameter query tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "page-1": {
+                    "summary": "page harus bilangan bulat >= 1",
+                    "value": {
+                      "error": "page harus bilangan bulat >= 1"
+                    }
+                  },
+                  "limit-2": {
+                    "summary": "limit harus bilangan bulat >= 1",
+                    "value": {
+                      "error": "limit harus bilangan bulat >= 1"
+                    }
+                  },
+                  "in_stock-3": {
+                    "summary": "in_stock harus true atau false",
+                    "value": {
+                      "error": "in_stock harus true atau false"
+                    }
+                  },
+                  "sort-4": {
+                    "summary": "sort harus newest, title, price_asc, atau price_desc",
+                    "value": {
+                      "error": "sort harus newest, title, price_asc, atau price_desc"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/store/books/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Etalase"
+        ],
+        "operationId": "getStoreBook",
+        "summary": "Mengambil satu buku di toko",
+        "description": "Halaman detail buku untuk pembeli. Buku `draft` dibalas sama dengan buku yang tidak ada.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreBook"
+                },
+                "example": {
+                  "id": 1,
+                  "title": "Laskar Pelangi",
+                  "author": "Andrea Hirata",
+                  "price": 85000,
+                  "available": true,
+                  "isbn": "",
+                  "publisher": "Bentang Pustaka",
+                  "published_year": 2005,
+                  "pages": 529,
+                  "language": "Indonesia",
+                  "description": "Sepuluh anak Belitung bersekolah di gedung yang hampir roboh, ditemani dua guru yang tidak mau menyerah. Cerita tentang persahabatan, mimpi, dan harga sebuah pendidikan.",
+                  "category": {
+                    "id": 1,
+                    "name": "Novel",
+                    "slug": "novel"
+                  },
+                  "cover_url": "/covers/laskar-pelangi.png"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`id` tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "id-1": {
+                    "summary": "id harus bilangan bulat positif",
+                    "value": {
+                      "error": "id harus bilangan bulat positif"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Buku tidak ada, atau belum ditampilkan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "book-1": {
+                    "summary": "book not found",
+                    "value": {
+                      "error": "book not found"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/store/categories": {
+      "get": {
+        "tags": [
+          "Etalase"
+        ],
+        "operationId": "listStoreCategory",
+        "summary": "Mengambil kategori di toko",
+        "description": "Untuk menu toko, urut nama. Hanya kategori yang punya buku tampil.",
+        "security": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreCategoryList"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "id": 4,
+                      "name": "Fantasi & Fiksi Ilmiah",
+                      "slug": "fantasi-fiksi-ilmiah",
+                      "book_count": 3
+                    }
+                  ],
+                  "meta": {
+                    "page": 1,
+                    "limit": 1,
+                    "total": 6
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parameter query tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "page-1": {
+                    "summary": "page harus bilangan bulat >= 1",
+                    "value": {
+                      "error": "page harus bilangan bulat >= 1"
+                    }
+                  },
+                  "limit-2": {
+                    "summary": "limit harus bilangan bulat >= 1",
+                    "value": {
+                      "error": "limit harus bilangan bulat >= 1"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
     "/reset": {
       "get": {
         "tags": [
@@ -2887,8 +3121,7 @@
         ],
         "operationId": "getReset",
         "summary": "Cek apakah reset tersedia",
-        "description": "Dipakai halaman `/docs` untuk memutuskan tombol reset ditampilkan atau tidak.",
-        "security": [],
+        "description": "Dipakai halaman `/docs` untuk memutuskan tombol reset ditampilkan atau tidak. Hanya untuk admin.",
         "responses": {
           "200": {
             "description": "Reset tersedia untuk akun ini.",
@@ -2915,7 +3148,7 @@
             "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "Token milik staff (hanya untuk POST), atau akun `dev` di VPS."
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "Server dijalankan tanpa `ALLOW_RESET=true`. Balasannya teks biasa."
@@ -2928,8 +3161,7 @@
         ],
         "operationId": "postReset",
         "summary": "Mengembalikan data contoh",
-        "description": "**Menghapus semua data**, lalu mengisi ulang 20 buku, 6 kategori, 12 customer, dan 5 user. Cover hasil upload ikut terhapus. Nomor `id` mulai lagi dari 1, dan semua token login hangus. Di VPS memakai akun server `admin`, bukan token.",
-        "security": [],
+        "description": "**Menghapus semua data**, lalu mengisi ulang 20 buku, 6 kategori, 12 customer, dan 5 user. Cover hasil upload ikut terhapus. Nomor `id` mulai lagi dari 1, dan semua token login hangus. Hanya untuk admin.",
         "responses": {
           "200": {
             "description": "Data sudah kembali ke awal.",
@@ -2948,7 +3180,7 @@
             "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "Token milik staff (hanya untuk POST), atau akun `dev` di VPS."
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "Server dijalankan tanpa `ALLOW_RESET=true`. Balasannya teks biasa."
@@ -3005,14 +3237,20 @@
     },
     "responses": {
       "Unauthorized": {
-        "description": "Token salah atau kedaluwarsa. Di VPS juga dikirim saat akun server salah, tanpa JSON.",
+        "description": "Belum login, atau tokennya salah, kedaluwarsa, atau sudah logout.",
         "content": {
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/Error"
             },
             "examples": {
-              "token-1": {
+              "belum-1": {
+                "summary": "belum login",
+                "value": {
+                  "error": "belum login"
+                }
+              },
+              "token-2": {
                 "summary": "token tidak valid atau sudah kedaluwarsa",
                 "value": {
                   "error": "token tidak valid atau sudah kedaluwarsa"
@@ -3023,7 +3261,7 @@
         }
       },
       "Forbidden": {
-        "description": "Token milik staff. Staff hanya boleh membaca.",
+        "description": "Token milik staff. Mengubah data hanya untuk admin.",
         "content": {
           "application/json": {
             "schema": {
@@ -3168,13 +3406,7 @@
             "type": "string"
           },
           "category": {
-            "type": "object",
-            "nullable": true,
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/BookCategory"
-              }
-            ]
+            "$ref": "#/components/schemas/BookCategory"
           },
           "status": {
             "type": "string",
@@ -3600,7 +3832,9 @@
           "slug": {
             "type": "string"
           }
-        }
+        },
+        "nullable": true,
+        "description": "`null` berarti belum punya kategori."
       },
       "Category": {
         "type": "object",
@@ -3660,6 +3894,139 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Category"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "StoreBook": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "author",
+          "price",
+          "available",
+          "isbn",
+          "publisher",
+          "published_year",
+          "pages",
+          "language",
+          "description",
+          "category",
+          "cover_url"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "readOnly": true
+          },
+          "title": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "price": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "available": {
+            "type": "boolean",
+            "description": "`false` berarti habis. Jumlah stoknya tidak ditampilkan."
+          },
+          "isbn": {
+            "type": "string",
+            "description": "Tanpa tanda hubung. Kosong berarti belum diisi."
+          },
+          "publisher": {
+            "type": "string"
+          },
+          "published_year": {
+            "type": "integer",
+            "nullable": true
+          },
+          "pages": {
+            "type": "integer",
+            "nullable": true
+          },
+          "language": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "category": {
+            "$ref": "#/components/schemas/BookCategory"
+          },
+          "cover_url": {
+            "type": "string",
+            "nullable": true,
+            "description": "Alamat gambar di server yang sama. `null` berarti belum ada cover."
+          }
+        }
+      },
+      "StoreCategory": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "book_count"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "readOnly": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string",
+            "description": "Dipakai di `GET /store/books?category=`."
+          },
+          "book_count": {
+            "type": "integer",
+            "description": "Jumlah buku yang tampil."
+          }
+        }
+      },
+      "StoreBookList": {
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoreBook"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "StoreCategoryList": {
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoreCategory"
             }
           },
           "meta": {
