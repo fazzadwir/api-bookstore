@@ -1,0 +1,2510 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Bookstore API",
+    "version": "1.2.0",
+    "description": "API untuk mengelola buku, customer, dan user toko.\n\n- Klik endpoint, lalu **Try it out** dan **Execute**. Request-nya benar-benar mengubah database.\n- Error dari endpoint selalu berbentuk `{\"error\": \"pesan\"}`. Alamat yang salah (404) dan metode yang salah (405) dibalas teks biasa.\n- Isi request paling besar 1 MB.\n- **Token login:** panggil `POST /auth/login`, dan tokennya otomatis terpasang di **Authorize**. Dengan token, staff hanya boleh membaca, sedangkan admin boleh mengubah data.\n- **Tanpa token:** di laptop semua endpoint terbuka. Di VPS, akun yang dipakai saat membuka halaman ini yang berlaku.\n- Pesanan belum ada di API, jadi belum tercantum di sini."
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Server yang membuka halaman ini"
+    }
+  ],
+  "security": [
+    {},
+    {
+      "tokenLogin": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Sistem"
+    },
+    {
+      "name": "Akun",
+      "description": "Daftar, persetujuan, dan login staf"
+    },
+    {
+      "name": "Books",
+      "description": "Katalog buku"
+    },
+    {
+      "name": "Customers",
+      "description": "Data pembeli"
+    },
+    {
+      "name": "Users",
+      "description": "Staf toko"
+    },
+    {
+      "name": "Data latihan",
+      "description": "Hanya aktif dengan `ALLOW_RESET=true`"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "Sistem"
+        ],
+        "operationId": "health",
+        "summary": "Cek kesehatan server",
+        "description": "Memastikan server dan database hidup. Di VPS, alamat ini terbuka tanpa akun.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Server dan database hidup.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                },
+                "example": {
+                  "status": "ok"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database tidak menjawab dalam 2 detik.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "database-1": {
+                    "summary": "database unavailable",
+                    "value": {
+                      "error": "database unavailable"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/books": {
+      "get": {
+        "tags": [
+          "Books"
+        ],
+        "operationId": "listBook",
+        "summary": "Mengambil semua buku",
+        "description": "Daftar buku, urut dari `id` terkecil.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Satu halaman data. Halaman yang melewati data terakhir berisi `data: []`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookList"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "id": 1,
+                      "title": "Laskar Pelangi",
+                      "author": "Andrea Hirata",
+                      "price": 85000,
+                      "stock": 24,
+                      "created_at": "2026-12-04T03:12:45.120391Z",
+                      "updated_at": "2026-12-04T03:12:45.120391Z"
+                    }
+                  ],
+                  "meta": {
+                    "page": 1,
+                    "limit": 1,
+                    "total": 20
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parameter query tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "page-1": {
+                    "summary": "page harus bilangan bulat >= 1",
+                    "value": {
+                      "error": "page harus bilangan bulat >= 1"
+                    }
+                  },
+                  "limit-2": {
+                    "summary": "limit harus bilangan bulat >= 1",
+                    "value": {
+                      "error": "limit harus bilangan bulat >= 1"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Books"
+        ],
+        "operationId": "createBook",
+        "summary": "Menambah buku",
+        "description": "Memasukkan buku baru ke katalog.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookInput"
+              },
+              "example": {
+                "title": "Pulang",
+                "author": "Leila S. Chudori",
+                "price": 99000,
+                "stock": 10
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Data yang baru dibuat, termasuk `id`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Book"
+                },
+                "example": {
+                  "id": 21,
+                  "title": "Pulang",
+                  "author": "Leila S. Chudori",
+                  "price": 99000,
+                  "stock": 10,
+                  "created_at": "2026-12-04T03:12:45.120391Z",
+                  "updated_at": "2026-12-04T03:12:45.120391Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Isian ditolak. Hanya kesalahan pertama yang dikirim.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "title-1": {
+                    "summary": "title wajib diisi",
+                    "value": {
+                      "error": "title wajib diisi"
+                    }
+                  },
+                  "author-2": {
+                    "summary": "author wajib diisi",
+                    "value": {
+                      "error": "author wajib diisi"
+                    }
+                  },
+                  "price-3": {
+                    "summary": "price tidak boleh negatif",
+                    "value": {
+                      "error": "price tidak boleh negatif"
+                    }
+                  },
+                  "stock-4": {
+                    "summary": "stock tidak boleh negatif",
+                    "value": {
+                      "error": "stock tidak boleh negatif"
+                    }
+                  },
+                  "body-5": {
+                    "summary": "body harus JSON yang valid",
+                    "value": {
+                      "error": "body harus JSON yang valid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/books/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Books"
+        ],
+        "operationId": "getBook",
+        "summary": "Mengambil satu buku",
+        "description": "Data satu buku, misalnya untuk melihat sisa stok.",
+        "responses": {
+          "200": {
+            "description": "Data ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Book"
+                },
+                "example": {
+                  "id": 1,
+                  "title": "Laskar Pelangi",
+                  "author": "Andrea Hirata",
+                  "price": 85000,
+                  "stock": 24,
+                  "created_at": "2026-12-04T03:12:45.120391Z",
+                  "updated_at": "2026-12-04T03:12:45.120391Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`id` tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "id-1": {
+                    "summary": "id harus bilangan bulat positif",
+                    "value": {
+                      "error": "id harus bilangan bulat positif"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "book-1": {
+                    "summary": "book not found",
+                    "value": {
+                      "error": "book not found"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Books"
+        ],
+        "operationId": "updateBook",
+        "summary": "Mengubah buku",
+        "description": "Mengoreksi data, mengganti harga, atau menambah stok.\n\nKirim **semua** field. `price` atau `stock` yang tidak dikirim berubah menjadi 0.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookInput"
+              },
+              "example": {
+                "title": "Laskar Pelangi",
+                "author": "Andrea Hirata",
+                "price": 85000,
+                "stock": 25
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Data terbaru.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Book"
+                },
+                "example": {
+                  "id": 1,
+                  "title": "Laskar Pelangi",
+                  "author": "Andrea Hirata",
+                  "price": 85000,
+                  "stock": 25,
+                  "created_at": "2026-12-04T03:12:45.120391Z",
+                  "updated_at": "2026-12-28T06:40:02.518204Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`id` atau isian ditolak. Hanya kesalahan pertama yang dikirim.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "id-1": {
+                    "summary": "id harus bilangan bulat positif",
+                    "value": {
+                      "error": "id harus bilangan bulat positif"
+                    }
+                  },
+                  "title-2": {
+                    "summary": "title wajib diisi",
+                    "value": {
+                      "error": "title wajib diisi"
+                    }
+                  },
+                  "author-3": {
+                    "summary": "author wajib diisi",
+                    "value": {
+                      "error": "author wajib diisi"
+                    }
+                  },
+                  "price-4": {
+                    "summary": "price tidak boleh negatif",
+                    "value": {
+                      "error": "price tidak boleh negatif"
+                    }
+                  },
+                  "stock-5": {
+                    "summary": "stock tidak boleh negatif",
+                    "value": {
+                      "error": "stock tidak boleh negatif"
+                    }
+                  },
+                  "body-6": {
+                    "summary": "body harus JSON yang valid",
+                    "value": {
+                      "error": "body harus JSON yang valid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "book-1": {
+                    "summary": "book not found",
+                    "value": {
+                      "error": "book not found"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Books"
+        ],
+        "operationId": "deleteBook",
+        "summary": "Menghapus buku",
+        "description": "Menghapus buku dari katalog. Tidak bisa dibatalkan.",
+        "responses": {
+          "204": {
+            "description": "Terhapus, tanpa isi."
+          },
+          "400": {
+            "description": "`id` tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "id-1": {
+                    "summary": "id harus bilangan bulat positif",
+                    "value": {
+                      "error": "id harus bilangan bulat positif"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "book-1": {
+                    "summary": "book not found",
+                    "value": {
+                      "error": "book not found"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/customers": {
+      "get": {
+        "tags": [
+          "Customers"
+        ],
+        "operationId": "listCustomer",
+        "summary": "Mengambil semua customer",
+        "description": "Daftar customer, urut dari `id` terkecil. Kontak yang kosong dikirim sebagai `\"\"`.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Satu halaman data. Halaman yang melewati data terakhir berisi `data: []`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerList"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "id": 1,
+                      "name": "Siti Nurhaliza",
+                      "email": "siti@mail.com",
+                      "phone": "081234567801",
+                      "address": "Jl. Merdeka No. 10, Bandung",
+                      "created_at": "2026-12-04T03:12:45.120391Z",
+                      "updated_at": "2026-12-04T03:12:45.120391Z"
+                    }
+                  ],
+                  "meta": {
+                    "page": 1,
+                    "limit": 1,
+                    "total": 12
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parameter query tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "page-1": {
+                    "summary": "page harus bilangan bulat >= 1",
+                    "value": {
+                      "error": "page harus bilangan bulat >= 1"
+                    }
+                  },
+                  "limit-2": {
+                    "summary": "limit harus bilangan bulat >= 1",
+                    "value": {
+                      "error": "limit harus bilangan bulat >= 1"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Customers"
+        ],
+        "operationId": "createCustomer",
+        "summary": "Menambah customer",
+        "description": "Mendaftarkan pembeli baru. Hanya nama yang wajib.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerInput"
+              },
+              "example": {
+                "name": "Nina",
+                "email": "nina@mail.com",
+                "phone": "08123456789",
+                "address": "Bandung"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Data yang baru dibuat, termasuk `id`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Customer"
+                },
+                "example": {
+                  "id": 13,
+                  "name": "Nina",
+                  "email": "nina@mail.com",
+                  "phone": "08123456789",
+                  "address": "Bandung",
+                  "created_at": "2026-12-04T03:12:45.120391Z",
+                  "updated_at": "2026-12-04T03:12:45.120391Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Isian ditolak. Hanya kesalahan pertama yang dikirim.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "name-1": {
+                    "summary": "name wajib diisi",
+                    "value": {
+                      "error": "name wajib diisi"
+                    }
+                  },
+                  "email-2": {
+                    "summary": "email tidak valid",
+                    "value": {
+                      "error": "email tidak valid"
+                    }
+                  },
+                  "body-3": {
+                    "summary": "body harus JSON yang valid",
+                    "value": {
+                      "error": "body harus JSON yang valid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/customers/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Customers"
+        ],
+        "operationId": "getCustomer",
+        "summary": "Mengambil satu customer",
+        "description": "Kontak dan alamat satu customer.",
+        "responses": {
+          "200": {
+            "description": "Data ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Customer"
+                },
+                "example": {
+                  "id": 1,
+                  "name": "Siti Nurhaliza",
+                  "email": "siti@mail.com",
+                  "phone": "081234567801",
+                  "address": "Jl. Merdeka No. 10, Bandung",
+                  "created_at": "2026-12-04T03:12:45.120391Z",
+                  "updated_at": "2026-12-04T03:12:45.120391Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`id` tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "id-1": {
+                    "summary": "id harus bilangan bulat positif",
+                    "value": {
+                      "error": "id harus bilangan bulat positif"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "customer-1": {
+                    "summary": "customer not found",
+                    "value": {
+                      "error": "customer not found"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Customers"
+        ],
+        "operationId": "updateCustomer",
+        "summary": "Mengubah customer",
+        "description": "Memperbarui data pembeli.\n\nKirim **semua** field. Kontak yang tidak dikirim berubah menjadi kosong.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerInput"
+              },
+              "example": {
+                "name": "Siti Nurhaliza",
+                "email": "siti@mail.com",
+                "phone": "081234567801",
+                "address": "Jakarta"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Data terbaru.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Customer"
+                },
+                "example": {
+                  "id": 1,
+                  "name": "Siti Nurhaliza",
+                  "email": "siti@mail.com",
+                  "phone": "081234567801",
+                  "address": "Jakarta",
+                  "created_at": "2026-12-04T03:12:45.120391Z",
+                  "updated_at": "2026-12-28T06:40:02.518204Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`id` atau isian ditolak. Hanya kesalahan pertama yang dikirim.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "id-1": {
+                    "summary": "id harus bilangan bulat positif",
+                    "value": {
+                      "error": "id harus bilangan bulat positif"
+                    }
+                  },
+                  "name-2": {
+                    "summary": "name wajib diisi",
+                    "value": {
+                      "error": "name wajib diisi"
+                    }
+                  },
+                  "email-3": {
+                    "summary": "email tidak valid",
+                    "value": {
+                      "error": "email tidak valid"
+                    }
+                  },
+                  "body-4": {
+                    "summary": "body harus JSON yang valid",
+                    "value": {
+                      "error": "body harus JSON yang valid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "customer-1": {
+                    "summary": "customer not found",
+                    "value": {
+                      "error": "customer not found"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Customers"
+        ],
+        "operationId": "deleteCustomer",
+        "summary": "Menghapus customer",
+        "description": "Menghapus data pembeli. Tidak bisa dibatalkan.",
+        "responses": {
+          "204": {
+            "description": "Terhapus, tanpa isi."
+          },
+          "400": {
+            "description": "`id` tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "id-1": {
+                    "summary": "id harus bilangan bulat positif",
+                    "value": {
+                      "error": "id harus bilangan bulat positif"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "customer-1": {
+                    "summary": "customer not found",
+                    "value": {
+                      "error": "customer not found"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/users": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "listUser",
+        "summary": "Mengambil semua user",
+        "description": "Daftar staf, urut dari `id` terkecil. Password tidak pernah ikut dikirim.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Kosong berarti semua. `pending` menampilkan pendaftar yang menunggu persetujuan.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "active"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Satu halaman data. Halaman yang melewati data terakhir berisi `data: []`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserList"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "id": 1,
+                      "name": "Andi Pratama",
+                      "email": "andi@toko.id",
+                      "role": "admin",
+                      "status": "active",
+                      "created_at": "2026-12-04T03:12:45.120391Z",
+                      "updated_at": "2026-12-04T03:12:45.120391Z"
+                    }
+                  ],
+                  "meta": {
+                    "page": 1,
+                    "limit": 1,
+                    "total": 5
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parameter query tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "page-1": {
+                    "summary": "page harus bilangan bulat >= 1",
+                    "value": {
+                      "error": "page harus bilangan bulat >= 1"
+                    }
+                  },
+                  "limit-2": {
+                    "summary": "limit harus bilangan bulat >= 1",
+                    "value": {
+                      "error": "limit harus bilangan bulat >= 1"
+                    }
+                  },
+                  "status-3": {
+                    "summary": "status harus pending atau active",
+                    "value": {
+                      "error": "status harus pending atau active"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "createUser",
+        "summary": "Menambah user",
+        "description": "Admin membuat akun staf secara langsung, tanpa persetujuan. Password disimpan sebagai hash bcrypt.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserCreate"
+              },
+              "example": {
+                "name": "Budi",
+                "email": "budi.baru@toko.id",
+                "password": "rahasia123",
+                "role": "staff"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Data yang baru dibuat, termasuk `id`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                },
+                "example": {
+                  "id": 6,
+                  "name": "Budi",
+                  "email": "budi.baru@toko.id",
+                  "role": "staff",
+                  "status": "active",
+                  "created_at": "2026-12-04T03:12:45.120391Z",
+                  "updated_at": "2026-12-04T03:12:45.120391Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Isian ditolak. Hanya kesalahan pertama yang dikirim.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "name-1": {
+                    "summary": "name wajib diisi",
+                    "value": {
+                      "error": "name wajib diisi"
+                    }
+                  },
+                  "email-2": {
+                    "summary": "email tidak valid",
+                    "value": {
+                      "error": "email tidak valid"
+                    }
+                  },
+                  "role-3": {
+                    "summary": "role harus admin atau staff",
+                    "value": {
+                      "error": "role harus admin atau staff"
+                    }
+                  },
+                  "password-4": {
+                    "summary": "password minimal 8 karakter",
+                    "value": {
+                      "error": "password minimal 8 karakter"
+                    }
+                  },
+                  "password-5": {
+                    "summary": "password maksimal 72 karakter",
+                    "value": {
+                      "error": "password maksimal 72 karakter"
+                    }
+                  },
+                  "password-6": {
+                    "summary": "password wajib diisi",
+                    "value": {
+                      "error": "password wajib diisi"
+                    }
+                  },
+                  "body-7": {
+                    "summary": "body harus JSON yang valid",
+                    "value": {
+                      "error": "body harus JSON yang valid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "Email sudah dipakai user lain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "email-1": {
+                    "summary": "email sudah dipakai",
+                    "value": {
+                      "error": "email sudah dipakai"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/users/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "getUser",
+        "summary": "Mengambil satu user",
+        "description": "Data satu staf, tanpa password.",
+        "responses": {
+          "200": {
+            "description": "Data ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                },
+                "example": {
+                  "id": 1,
+                  "name": "Andi Pratama",
+                  "email": "andi@toko.id",
+                  "role": "admin",
+                  "status": "active",
+                  "created_at": "2026-12-04T03:12:45.120391Z",
+                  "updated_at": "2026-12-04T03:12:45.120391Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`id` tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "id-1": {
+                    "summary": "id harus bilangan bulat positif",
+                    "value": {
+                      "error": "id harus bilangan bulat positif"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "user-1": {
+                    "summary": "user not found",
+                    "value": {
+                      "error": "user not found"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "updateUser",
+        "summary": "Mengubah user",
+        "description": "Mengganti nama, email, atau role.\n\nTanpa `password`, password lama tetap berlaku. Isi `password` untuk menggantinya, dan staf itu harus login ulang.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserUpdate"
+              },
+              "example": {
+                "name": "Andi Pratama",
+                "email": "andi@toko.id",
+                "role": "admin"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Data terbaru.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                },
+                "example": {
+                  "id": 1,
+                  "name": "Andi Pratama",
+                  "email": "andi@toko.id",
+                  "role": "admin",
+                  "status": "active",
+                  "created_at": "2026-12-04T03:12:45.120391Z",
+                  "updated_at": "2026-12-28T06:40:02.518204Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`id` atau isian ditolak. Hanya kesalahan pertama yang dikirim.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "id-1": {
+                    "summary": "id harus bilangan bulat positif",
+                    "value": {
+                      "error": "id harus bilangan bulat positif"
+                    }
+                  },
+                  "name-2": {
+                    "summary": "name wajib diisi",
+                    "value": {
+                      "error": "name wajib diisi"
+                    }
+                  },
+                  "email-3": {
+                    "summary": "email tidak valid",
+                    "value": {
+                      "error": "email tidak valid"
+                    }
+                  },
+                  "role-4": {
+                    "summary": "role harus admin atau staff",
+                    "value": {
+                      "error": "role harus admin atau staff"
+                    }
+                  },
+                  "password-5": {
+                    "summary": "password minimal 8 karakter",
+                    "value": {
+                      "error": "password minimal 8 karakter"
+                    }
+                  },
+                  "password-6": {
+                    "summary": "password maksimal 72 karakter",
+                    "value": {
+                      "error": "password maksimal 72 karakter"
+                    }
+                  },
+                  "body-7": {
+                    "summary": "body harus JSON yang valid",
+                    "value": {
+                      "error": "body harus JSON yang valid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "user-1": {
+                    "summary": "user not found",
+                    "value": {
+                      "error": "user not found"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Email sudah dipakai user lain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "email-1": {
+                    "summary": "email sudah dipakai",
+                    "value": {
+                      "error": "email sudah dipakai"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "deleteUser",
+        "summary": "Menghapus user",
+        "description": "Menghapus akun staf, atau menolak pendaftar. Tidak bisa dibatalkan.",
+        "responses": {
+          "204": {
+            "description": "Terhapus, tanpa isi."
+          },
+          "400": {
+            "description": "`id` tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "id-1": {
+                    "summary": "id harus bilangan bulat positif",
+                    "value": {
+                      "error": "id harus bilangan bulat positif"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "user-1": {
+                    "summary": "user not found",
+                    "value": {
+                      "error": "user not found"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/auth/register": {
+      "post": {
+        "tags": [
+          "Akun"
+        ],
+        "operationId": "register",
+        "summary": "Mendaftar sebagai staf",
+        "description": "Staf mendaftar sendiri. Akunnya selalu ber-role `staff` dan berstatus `pending`, jadi belum bisa login sebelum disetujui admin.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Register"
+              },
+              "example": {
+                "name": "Fitri",
+                "email": "fitri@toko.id",
+                "password": "rahasia123"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Pendaftaran diterima, menunggu persetujuan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                },
+                "example": {
+                  "id": 6,
+                  "name": "Fitri",
+                  "email": "fitri@toko.id",
+                  "role": "staff",
+                  "status": "pending",
+                  "created_at": "2026-12-04T03:12:45.120391Z",
+                  "updated_at": "2026-12-04T03:12:45.120391Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Isian ditolak. Hanya kesalahan pertama yang dikirim.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "name-1": {
+                    "summary": "name wajib diisi",
+                    "value": {
+                      "error": "name wajib diisi"
+                    }
+                  },
+                  "email-2": {
+                    "summary": "email tidak valid",
+                    "value": {
+                      "error": "email tidak valid"
+                    }
+                  },
+                  "password-3": {
+                    "summary": "password wajib diisi",
+                    "value": {
+                      "error": "password wajib diisi"
+                    }
+                  },
+                  "password-4": {
+                    "summary": "password minimal 8 karakter",
+                    "value": {
+                      "error": "password minimal 8 karakter"
+                    }
+                  },
+                  "password-5": {
+                    "summary": "password maksimal 72 karakter",
+                    "value": {
+                      "error": "password maksimal 72 karakter"
+                    }
+                  },
+                  "body-6": {
+                    "summary": "body harus JSON yang valid",
+                    "value": {
+                      "error": "body harus JSON yang valid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "description": "Email sudah dipakai user lain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "email-1": {
+                    "summary": "email sudah dipakai",
+                    "value": {
+                      "error": "email sudah dipakai"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": [
+          "Akun"
+        ],
+        "operationId": "login",
+        "summary": "Login",
+        "description": "Membalas token JWT yang berlaku 8 jam. Di halaman ini token langsung terpasang di tombol **Authorize**, jadi request berikutnya memakai akun itu.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Login"
+              },
+              "example": {
+                "email": "andi@toko.id",
+                "password": "rahasia123"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResult"
+                },
+                "example": {
+                  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOjEsInZlciI6MCwiaWF0IjoxNzk4NTQyNjg3LCJleHAiOjE3OTg1NzE0ODd9.contoh-tanda-tangan",
+                  "expires_at": "2026-12-29T11:11:27Z",
+                  "user": {
+                    "id": 1,
+                    "name": "Andi Pratama",
+                    "email": "andi@toko.id",
+                    "role": "admin",
+                    "status": "active",
+                    "created_at": "2026-12-04T03:12:45.120391Z",
+                    "updated_at": "2026-12-04T03:12:45.120391Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Isian ditolak.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "email-1": {
+                    "summary": "email wajib diisi",
+                    "value": {
+                      "error": "email wajib diisi"
+                    }
+                  },
+                  "password-2": {
+                    "summary": "password wajib diisi",
+                    "value": {
+                      "error": "password wajib diisi"
+                    }
+                  },
+                  "body-3": {
+                    "summary": "body harus JSON yang valid",
+                    "value": {
+                      "error": "body harus JSON yang valid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Email dan password tidak cocok. Email yang tidak terdaftar dibalas sama.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "email-1": {
+                    "summary": "email atau password salah",
+                    "value": {
+                      "error": "email atau password salah"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Password benar, tetapi akun belum disetujui.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "akun-1": {
+                    "summary": "akun menunggu persetujuan admin",
+                    "value": {
+                      "error": "akun menunggu persetujuan admin"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Lima kali gagal untuk email yang sama.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "terlalu-1": {
+                    "summary": "terlalu banyak percobaan, coba lagi dalam 15 menit",
+                    "value": {
+                      "error": "terlalu banyak percobaan, coba lagi dalam 15 menit"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": [
+          "Akun"
+        ],
+        "operationId": "me",
+        "summary": "Siapa yang sedang login",
+        "description": "Data pemilik token. Dipakai UI saat dibuka, untuk memutuskan tampil halaman login atau aplikasi.",
+        "security": [
+          {
+            "tokenLogin": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User yang sedang login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                },
+                "example": {
+                  "id": 1,
+                  "name": "Andi Pratama",
+                  "email": "andi@toko.id",
+                  "role": "admin",
+                  "status": "active",
+                  "created_at": "2026-12-04T03:12:45.120391Z",
+                  "updated_at": "2026-12-04T03:12:45.120391Z"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Request tidak membawa token, atau tokennya tidak berlaku lagi.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "belum-1": {
+                    "summary": "belum login",
+                    "value": {
+                      "error": "belum login"
+                    }
+                  },
+                  "token-2": {
+                    "summary": "token tidak valid atau sudah kedaluwarsa",
+                    "value": {
+                      "error": "token tidak valid atau sudah kedaluwarsa"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": [
+          "Akun"
+        ],
+        "operationId": "logout",
+        "summary": "Logout",
+        "description": "Mematikan semua token user ini, jadi berlaku untuk semua perangkatnya.",
+        "security": [
+          {
+            "tokenLogin": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Token tidak berlaku lagi, tanpa isi."
+          },
+          "401": {
+            "description": "Request tidak membawa token, atau tokennya tidak berlaku lagi.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "belum-1": {
+                    "summary": "belum login",
+                    "value": {
+                      "error": "belum login"
+                    }
+                  },
+                  "token-2": {
+                    "summary": "token tidak valid atau sudah kedaluwarsa",
+                    "value": {
+                      "error": "token tidak valid atau sudah kedaluwarsa"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/users/{id}/approve": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "Nomor user.",
+          "schema": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "example": 6
+        }
+      ],
+      "post": {
+        "tags": [
+          "Akun"
+        ],
+        "operationId": "approveUser",
+        "summary": "Menyetujui pendaftar",
+        "description": "Mengubah status menjadi `active`. Harus memakai token admin. Untuk menolak pendaftar, hapus user-nya.",
+        "security": [
+          {
+            "tokenLogin": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Akun aktif dan bisa login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                },
+                "example": {
+                  "id": 6,
+                  "name": "Fitri",
+                  "email": "fitri@toko.id",
+                  "role": "staff",
+                  "status": "active",
+                  "created_at": "2026-12-04T03:12:45.120391Z",
+                  "updated_at": "2026-12-04T03:12:45.120391Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`id` tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "id-1": {
+                    "summary": "id harus bilangan bulat positif",
+                    "value": {
+                      "error": "id harus bilangan bulat positif"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Request tidak membawa token, atau tokennya tidak berlaku lagi.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "belum-1": {
+                    "summary": "belum login",
+                    "value": {
+                      "error": "belum login"
+                    }
+                  },
+                  "token-2": {
+                    "summary": "token tidak valid atau sudah kedaluwarsa",
+                    "value": {
+                      "error": "token tidak valid atau sudah kedaluwarsa"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "user-1": {
+                    "summary": "user not found",
+                    "value": {
+                      "error": "user not found"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/reset": {
+      "get": {
+        "tags": [
+          "Data latihan"
+        ],
+        "operationId": "getReset",
+        "summary": "Cek apakah reset tersedia",
+        "description": "Dipakai halaman `/docs` untuk memutuskan tombol reset ditampilkan atau tidak.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Reset tersedia untuk akun ini.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "enabled"
+                  ],
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "example": {
+                  "enabled": true
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Token milik staff (hanya untuk POST), atau akun `dev` di VPS."
+          },
+          "404": {
+            "description": "Server dijalankan tanpa `ALLOW_RESET=true`. Balasannya teks biasa."
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Data latihan"
+        ],
+        "operationId": "postReset",
+        "summary": "Mengembalikan data contoh",
+        "description": "**Menghapus semua data**, lalu mengisi ulang 20 buku, 12 customer, dan 5 user. Nomor `id` mulai lagi dari 1, dan semua token login hangus. Di VPS memakai akun server `admin`, bukan token.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Data sudah kembali ke awal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                },
+                "example": {
+                  "status": "data dikembalikan ke seed"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Token milik staff (hanya untuk POST), atau akun `dev` di VPS."
+          },
+          "404": {
+            "description": "Server dijalankan tanpa `ALLOW_RESET=true`. Balasannya teks biasa."
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "tokenLogin": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Token dari `POST /auth/login`. Terisi otomatis setelah login di halaman ini."
+      }
+    },
+    "parameters": {
+      "page": {
+        "name": "page",
+        "in": "query",
+        "description": "Halaman yang diminta, mulai dari 1.",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1
+        }
+      },
+      "limit": {
+        "name": "limit",
+        "in": "query",
+        "description": "Jumlah data per halaman. Di atas 100 dihitung 100.",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 10
+        }
+      },
+      "id": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "Nomor data, bilangan bulat positif.",
+        "schema": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 1
+        },
+        "example": 1
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "Token salah atau kedaluwarsa. Di VPS juga dikirim saat akun server salah, tanpa JSON.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "token-1": {
+                "summary": "token tidak valid atau sudah kedaluwarsa",
+                "value": {
+                  "error": "token tidak valid atau sudah kedaluwarsa"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Token milik staff. Staff hanya boleh membaca.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "hanya-1": {
+                "summary": "hanya admin yang boleh mengubah data",
+                "value": {
+                  "error": "hanya admin yang boleh mengubah data"
+                }
+              }
+            }
+          }
+        }
+      },
+      "ServerError": {
+        "description": "Kesalahan di server. Rinciannya hanya ada di log.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "internal-1": {
+                "summary": "internal server error",
+                "value": {
+                  "error": "internal server error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        },
+        "example": {
+          "error": "title wajib diisi"
+        }
+      },
+      "Meta": {
+        "type": "object",
+        "required": [
+          "page",
+          "limit",
+          "total"
+        ],
+        "properties": {
+          "page": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Sudah dipotong ke 100 kalau permintaannya lebih besar."
+          },
+          "total": {
+            "type": "integer",
+            "description": "Jumlah seluruh data, bukan jumlah di halaman ini."
+          }
+        }
+      },
+      "Health": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "Book": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "author",
+          "price",
+          "stock",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "readOnly": true
+          },
+          "title": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "price": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "stock": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "BookInput": {
+        "type": "object",
+        "required": [
+          "title",
+          "author"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Wajib. Spasi di ujung dibuang.",
+            "minLength": 1
+          },
+          "author": {
+            "type": "string",
+            "description": "Wajib. Spasi di ujung dibuang.",
+            "minLength": 1
+          },
+          "price": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "default": 0,
+            "description": "Rupiah tanpa desimal. Kalau tidak dikirim, menjadi 0."
+          },
+          "stock": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "description": "Kalau tidak dikirim, menjadi 0."
+          }
+        }
+      },
+      "BookList": {
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Book"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Customer": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "email",
+          "phone",
+          "address",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "readOnly": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CustomerInput": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Wajib.",
+            "minLength": 1
+          },
+          "email": {
+            "type": "string",
+            "default": "",
+            "description": "Opsional. Kalau diisi, harus ada @ di tengah."
+          },
+          "phone": {
+            "type": "string",
+            "default": "",
+            "description": "Opsional."
+          },
+          "address": {
+            "type": "string",
+            "default": "",
+            "description": "Opsional."
+          }
+        }
+      },
+      "CustomerList": {
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Customer"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "User": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "email",
+          "role",
+          "status",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "readOnly": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "staff"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "active"
+            ],
+            "description": "`pending`: baru mendaftar, belum bisa login. `active`: boleh login."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "UserCreate": {
+        "type": "object",
+        "required": [
+          "name",
+          "email",
+          "role",
+          "password"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Wajib.",
+            "minLength": 1
+          },
+          "email": {
+            "type": "string",
+            "description": "Wajib dan tidak boleh kembar. Disimpan dengan huruf kecil."
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "staff"
+            ]
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 8,
+            "maxLength": 72,
+            "description": "Wajib. 8 sampai 72 karakter."
+          }
+        }
+      },
+      "UserUpdate": {
+        "type": "object",
+        "required": [
+          "name",
+          "email",
+          "role"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Wajib.",
+            "minLength": 1
+          },
+          "email": {
+            "type": "string",
+            "description": "Wajib dan tidak boleh kembar. Disimpan dengan huruf kecil."
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "staff"
+            ]
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 8,
+            "maxLength": 72,
+            "description": "Opsional. Tidak dikirim berarti password lama tetap berlaku."
+          }
+        }
+      },
+      "UserList": {
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/User"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Register": {
+        "type": "object",
+        "required": [
+          "name",
+          "email",
+          "password"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "email": {
+            "type": "string",
+            "description": "Tidak boleh kembar. Disimpan dengan huruf kecil."
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 8,
+            "maxLength": 72
+          }
+        }
+      },
+      "Login": {
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string",
+            "format": "password"
+          }
+        }
+      },
+      "LoginResult": {
+        "type": "object",
+        "required": [
+          "token",
+          "expires_at",
+          "user"
+        ],
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "JWT. Kirim di setiap request: `Authorization: Bearer <token>`."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "8 jam setelah login."
+          },
+          "user": {
+            "$ref": "#/components/schemas/User"
+          }
+        }
+      }
+    }
+  }
+}

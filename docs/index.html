@@ -100,6 +100,7 @@
         <li>Semua response berupa JSON. Error selalu berbentuk <code>{"error": "pesan"}</code>.</li>
         <li>List memakai <code>?page=</code> dan <code>?limit=</code> (maksimum 100).</li>
         <li><code>price</code> dalam rupiah tanpa desimal: <code>85000</code>.</li>
+        <li>Setelah login di bagian Akun, request berikutnya memakai token akun itu. Muat ulang halaman untuk melepasnya.</li>
         <li>Request di halaman ini benar-benar mengubah database.</li>
       </ul>
     </div>
@@ -191,6 +192,37 @@ const endpoints = [
     flow: ["Kirim `ping` ke database dengan batas waktu 2 detik.", "Gagal: 503 `database unavailable`.", "Berhasil: 200 `{\"status\": \"ok\"}`."],
     status: "200 sehat, 503 database mati" },
 
+  { group: "Akun", name: "Mendaftar sebagai Staf", method: "POST", path: "/auth/register", body: { name: "Fitri", email: "fitri@toko.id", password: "rahasia123" }, file: "auth.go",
+    desc: "Staf mendaftar sendiri. Akun belum bisa login sebelum disetujui admin.",
+    use: "Halaman daftar di aplikasi back office.",
+    flow: [
+      "Baca body dengan `decodeJSON`, lalu periksa dengan `validate(true)`. Salah: 400.",
+      "Role tidak dibaca dari body, selalu `staff`. Mengirim `role: admin` tidak berpengaruh.",
+      "Simpan dengan status `pending`. Email sudah dipakai: 409.",
+      "Kirim 201 dengan data user.",
+    ],
+    status: "201 dibuat, 400 data tidak valid, 409 email sudah dipakai" },
+  { group: "Akun", name: "Login", method: "POST", path: "/auth/login", body: { email: "andi@toko.id", password: "rahasia123" }, file: "auth.go",
+    desc: "Login dengan akun staf. Balasannya token yang berlaku 8 jam, dan halaman ini memakainya untuk request berikutnya.",
+    use: "Halaman masuk di aplikasi back office.",
+    flow: [
+      "Lima kali gagal dalam 15 menit untuk email yang sama: 429.",
+      "Bandingkan password dengan hash memakai `bcrypt.CompareHashAndPassword`. Salah: 401, dengan pesan yang sama untuk email yang tidak terdaftar.",
+      "Status masih `pending`: 403.",
+      "Buat token JWT dengan `signToken`: berisi id user dan waktu kedaluwarsa, lalu ditandatangani dengan `JWT_SECRET`.",
+    ],
+    status: "200 OK, 400 data tidak valid, 401 salah, 403 belum disetujui, 429 terlalu sering" },
+  { group: "Akun", name: "Siapa yang Login", method: "GET", path: "/auth/me", file: "auth.go",
+    desc: "Data pemilik token.",
+    use: "Dipanggil UI saat dibuka, untuk memutuskan tampil halaman login atau aplikasi.",
+    flow: ["Ambil token dari header `Authorization: Bearer ...`.", "Cek tanda tangan dan waktunya dengan `parseToken`, lalu cari user-nya di database. Tidak cocok: 401.", "Kirim 200 dengan data user."],
+    status: "200 OK, 401 belum login" },
+  { group: "Akun", name: "Logout", method: "POST", path: "/auth/logout", file: "auth.go",
+    desc: "Matikan semua token user ini.",
+    use: "Tombol Keluar.",
+    flow: ["Naikkan `token_version` user. Token lama menyimpan angka lama, jadi tidak cocok lagi.", "Kirim 204 tanpa body."],
+    status: "204 selesai (tanpa body), 401 belum login" },
+
   { group: "Books", name: "Mengambil Semua Buku", method: "GET", path: "/books?page=1&limit=10", file: "books.go", flow: flow.list("books"),
     desc: "Daftar buku, urut berdasarkan id.",
     use: "Menampilkan katalog di halaman toko. Ganti `page` untuk melihat halaman berikutnya.",
@@ -243,7 +275,7 @@ const endpoints = [
     status: "200 OK, 400 id bukan angka, 404 tidak ditemukan" },
   { group: "Users", name: "Menambah User", method: "POST", path: "/users", body: user, file: "users.go",
     desc: "Tambah user. role: admin atau staff. Password minimal 8 karakter. Email harus unik.",
-    use: "Admin mendaftarkan staf baru. Nanti di tahap 2, user ini bisa login.",
+    use: "Admin membuat akun staf secara langsung. Staf juga bisa mendaftar sendiri lewat `/auth/register`.",
     flow: [
       "Baca body dengan `decodeJSON`, lalu periksa dengan `validate(true)`: password wajib. Salah: 400.",
       "Ubah password menjadi hash dengan `bcrypt.GenerateFromPassword`. Password asli tidak pernah disimpan.",
@@ -263,6 +295,16 @@ const endpoints = [
       "Kirim 200 dengan data terbaru.",
     ],
     status: "200 OK, 400 data tidak valid, 404 tidak ditemukan, 409 email sudah dipakai" },
+  { group: "Users", name: "Menyetujui Pendaftar", method: "POST", path: "/users/6/approve", file: "auth.go",
+    desc: "Aktifkan akun yang mendaftar sendiri. Login dulu sebagai admin di atas.",
+    use: "Admin memeriksa pendaftar di `/users?status=pending`, lalu menyetujuinya. Untuk menolak, hapus user-nya.",
+    flow: [
+      "`checkToken` memeriksa token sebelum handler jalan. Token salah: 401. Bukan admin: 403.",
+      "`requireLogin` memastikan request membawa token. Tanpa token: 401.",
+      "Ubah: `UPDATE users SET status = 'active' WHERE id = $1`. id tidak ada: 404.",
+      "Kirim 200 dengan data user.",
+    ],
+    status: "200 OK, 401 belum login, 403 bukan admin, 404 tidak ditemukan" },
   { group: "Users", name: "Menghapus User", method: "DELETE", path: "/users/1", file: "users.go", flow: flow.remove("users"),
     desc: "Hapus user.",
     use: "Menghapus akun staf yang sudah tidak bekerja.",
@@ -281,10 +323,14 @@ function withCode(text) {
   });
 }
 
-function curlFor(method, url, body) {
+// Token dari POST /auth/login, dipakai untuk request berikutnya sampai logout atau halaman ditutup.
+let token = "";
+
+function curlFor(method, url, body, sentToken) {
   let c = "curl";
   if (method !== "GET") c += " -X " + method;
-  if (!["localhost", "127.0.0.1"].includes(location.hostname)) c += " -u admin";
+  if (sentToken) c += " -H 'Authorization: Bearer " + sentToken + "'";
+  else if (!["localhost", "127.0.0.1"].includes(location.hostname)) c += " -u admin";
   c += " " + location.origin + url;
   if (body) c += " \\\n  -d '" + body.replace(/'/g, "'\\''") + "'";
   return c;
@@ -297,11 +343,17 @@ async function send(ep, card) {
   // Body dikirim apa adanya, termasuk JSON yang rusak, supaya error 400 bisa dicoba.
   const body = ep.body ? q(".body").value : undefined;
 
+  // Daftar dan login selalu dikirim tanpa token.
+  const sentToken = ["/auth/login", "/auth/register"].includes(url) ? "" : token;
+  const headers = sentToken ? { Authorization: "Bearer " + sentToken } : {};
+
   q(".send").disabled = true;
   const start = performance.now();
   try {
-    const res = await fetch(url, { method: ep.method, body });
+    const res = await fetch(url, { method: ep.method, body, headers });
     const text = await res.text();
+    if (res.ok && url === "/auth/login") token = JSON.parse(text).token;
+    if (res.ok && url === "/auth/logout") token = "";
     q(".code").textContent = res.status + " " + res.statusText;
     q(".code").className = "code " + (res.status < 300 ? "ok" : res.status < 500 ? "warn" : "err");
     q(".ms").textContent = Math.round(performance.now() - start) + " ms";
@@ -316,7 +368,7 @@ async function send(ep, card) {
   } finally {
     q(".send").disabled = false;
   }
-  q(".curl").textContent = curlFor(ep.method, url, body);
+  q(".curl").textContent = curlFor(ep.method, url, body, sentToken);
   q(".result").hidden = false;
 }
 
@@ -401,6 +453,7 @@ $("reset").onclick = async () => {
   try {
     const res = await fetch("/reset", { method: "POST" });
     if (res.ok) {
+      token = ""; // user ikut direset, jadi token lama tidak berlaku lagi
       msg.textContent = "Selesai: data kembali ke awal (20 buku, 12 customer, 5 user).";
       document.querySelectorAll(".result").forEach((r) => (r.hidden = true));
     } else if (res.status === 404) {

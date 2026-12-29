@@ -38,8 +38,8 @@ func registerResetRoute(mux *http.ServeMux, db *pgxpool.Pool) {
 		}
 		defer tx.Rollback(r.Context()) // tidak berpengaruh bila Commit sudah berhasil
 
-		// RESTART IDENTITY: id dimulai lagi dari 1.
-		if _, err := tx.Exec(r.Context(), "TRUNCATE users, books, customers RESTART IDENTITY"); err != nil {
+		// RESTART IDENTITY: id dimulai lagi dari 1. CASCADE: ikut kosongkan tabel yang merujuk ke sini.
+		if _, err := tx.Exec(r.Context(), "TRUNCATE users, books, customers RESTART IDENTITY CASCADE"); err != nil {
 			serverError(w, err)
 			return
 		}

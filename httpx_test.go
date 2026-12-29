@@ -8,10 +8,10 @@ import (
 	"testing"
 )
 
-// Halaman docs tidak butuh database, jadi newMux(nil) cukup.
+// Halaman docs tidak butuh database, jadi newMux(nil, nil) cukup.
 func TestDocs(t *testing.T) {
 	rec := httptest.NewRecorder()
-	newMux(nil).ServeHTTP(rec, httptest.NewRequest("GET", "/docs", nil))
+	newMux(nil, nil).ServeHTTP(rec, httptest.NewRequest("GET", "/docs", nil))
 	if rec.Code != 200 || rec.Header().Get("Content-Type") != "text/html; charset=utf-8" {
 		t.Fatalf("GET /docs: status %d, type %q", rec.Code, rec.Header().Get("Content-Type"))
 	}
@@ -26,6 +26,8 @@ func TestDocs(t *testing.T) {
 		`method: "PUT", path: "/customers/1"`, `method: "DELETE", path: "/customers/1"`,
 		`method: "GET", path: "/users?`, `method: "GET", path: "/users/1"`, `method: "POST", path: "/users"`,
 		`method: "PUT", path: "/users/1"`, `method: "DELETE", path: "/users/1"`,
+		`method: "POST", path: "/users/6/approve"`, `method: "POST", path: "/auth/register"`,
+		`method: "POST", path: "/auth/login"`, `method: "GET", path: "/auth/me"`, `method: "POST", path: "/auth/logout"`,
 	} {
 		if !strings.Contains(html, ep) {
 			t.Errorf("endpoint %s belum ada di docs/index.html", ep)

@@ -2,7 +2,7 @@
 
 REST API sederhana untuk toko buku, dibuat sebagai bahan belajar Go untuk intern.
 
-Tahap 1 berisi CRUD untuk tiga resource, tanpa login:
+Berisi CRUD untuk tiga resource, ditambah pendaftaran dan login staf:
 
 | Resource | Isi |
 |---|---|
@@ -19,7 +19,9 @@ Stack: Go (hanya `net/http` bawaan), PostgreSQL, driver `pgx`.
 3. `books.go`: contoh CRUD lengkap. **Pahami file ini dulu.**
 4. `customers.go`: pola yang sama dengan books
 5. `users.go`: pola yang sama, ditambah hash password dan email unik
-6. `api_test.go`: cara menguji semua endpoint di atas
+6. `auth.go`: daftar, persetujuan, login, dan pengecekan token
+7. `jwt.go`: isi dan tanda tangan token
+8. `api_test.go` dan `auth_test.go`: cara menguji semua endpoint di atas
 
 ## Setup di mesin baru
 
@@ -79,6 +81,7 @@ Environment variable yang dipakai:
 | `DATABASE_URL` | ya | - | `postgres://user:pass@localhost:5432/bookstore` |
 | `ADDR` | tidak | `:8080` | `127.0.0.1:8080` |
 | `ALLOW_RESET` | tidak | mati | `true` untuk mengaktifkan `POST /reset` dan tombol **Reset data** di `/docs` |
+| `JWT_SECRET` | di VPS | acak, berganti setiap restart | kunci tanda tangan token login, minimal 32 karakter: `openssl rand -hex 32` |
 | `TEST_DATABASE_URL` | hanya untuk test DB | - | `postgres://localhost:5432/bookstore_test` (lihat bagian test) |
 
 Tidak ada file `.env`: program membaca environment variable langsung. Di laptop cukup `export`; di VPS nilainya ada di `/etc/bookstore.env` (hanya bisa dibaca root, tidak ada di repo).
@@ -90,6 +93,12 @@ Tidak ada file `.env`: program membaca environment variable langsung. Di laptop 
 Buka `http://localhost:8080/docs` (di VPS: `http://<ip>/docs`). Pilih endpoint di kiri, ubah URL atau body bila perlu, lalu klik **Kirim request**. Hasilnya tampil langsung, beserta perintah `curl` yang setara.
 
 Halaman ini adalah satu file biasa, `docs/index.html`, tanpa library. Setiap kali menambah endpoint, tambahkan juga di daftar `endpoints` di file itu. `go test` akan gagal bila ada endpoint yang belum tercantum.
+
+### Swagger
+
+Buka `http://localhost:8080/swagger/` (di VPS: `http://<ip>/swagger/`) untuk dokumentasi dalam format OpenAPI: parameter, contoh isi, dan semua status error. Klik endpoint, lalu **Try it out** dan **Execute**.
+
+Isinya ada di `docs/swagger/openapi.json`, yang juga bisa diimpor ke Postman. Setiap kali menambah atau mengubah endpoint, ubah juga file itu. `go test` akan gagal bila ada route yang belum tercantum, atau tercantum tetapi tidak ada. Warna halaman diatur di `docs/swagger/theme.css`. File lain di `docs/swagger/` adalah Swagger UI dan tidak perlu diubah.
 
 ## Menjalankan test
 
@@ -123,8 +132,11 @@ TEST_DATABASE_URL=postgres://localhost:5432/bookstore_test go test ./...
 | 201 | Data berhasil dibuat |
 | 204 | Data berhasil dihapus (tanpa body) |
 | 400 | Input salah (JSON rusak, field wajib kosong, id bukan angka) |
+| 401 | Belum login, atau email dan password tidak cocok |
+| 403 | Sudah login tetapi tidak berhak, atau akun belum disetujui |
 | 404 | Data tidak ditemukan |
 | 409 | Konflik, misalnya email user sudah dipakai |
+| 429 | Terlalu banyak percobaan login |
 | 500 | Error di server |
 
 ## Contoh request
@@ -171,6 +183,36 @@ curl -X PUT localhost:8080/customers/1 \
 curl -i -X DELETE localhost:8080/customers/1
 ```
 
+### Akun staf
+
+Staf mendaftar sendiri, admin menyetujui, lalu staf bisa login. Login membalas token JWT yang berlaku 8 jam. Kirim token itu di setiap request lewat header `Authorization: Bearer <token>`.
+
+```sh
+# Staf mendaftar. Role selalu staff, status pending.
+curl -X POST localhost:8080/auth/register \
+  -d '{"name":"Fitri","email":"fitri@toko.id","password":"rahasia123"}'
+
+# Admin login, lalu simpan tokennya
+curl -X POST localhost:8080/auth/login \
+  -d '{"email":"andi@toko.id","password":"rahasia123"}'
+TOKEN=<isi token dari balasan di atas>
+
+# Melihat pendaftar, lalu menyetujui (6 = id pendaftar)
+curl -H "Authorization: Bearer $TOKEN" "localhost:8080/users?status=pending"
+curl -H "Authorization: Bearer $TOKEN" -X POST localhost:8080/users/6/approve
+
+# Menolak pendaftar = menghapus user-nya
+curl -i -H "Authorization: Bearer $TOKEN" -X DELETE localhost:8080/users/6
+
+# Siapa pemilik token, lalu logout (berlaku untuk semua perangkat user itu)
+curl -H "Authorization: Bearer $TOKEN" localhost:8080/auth/me
+curl -i -H "Authorization: Bearer $TOKEN" -X POST localhost:8080/auth/logout
+```
+
+Request yang membawa token mengikuti role pemiliknya: `staff` hanya boleh membaca, `admin` boleh mengubah data.
+
+> Request **tanpa** token belum ditolak oleh API, karena UI sekarang belum memakai token. Di VPS request itu dijaga basic auth di Caddy. Sebelum `/auth/register` dibuka untuk umum: pasang HTTPS, tolak request tanpa token, dan ganti password user dari `seed.sql`.
+
 ### Users
 
 ```sh
@@ -206,5 +248,5 @@ Setup awal server: [docs/deploy.md](docs/deploy.md). Catatan alur sehari-hari: [
 
 ## Rencana berikutnya
 
-- Tahap 2: login + JWT, hanya admin yang boleh mengubah data
+- Tahap 2, sebagian selesai: daftar, persetujuan, login JWT, dan hak akses per role untuk request bertoken. Sisanya: UI memakai token, lalu API menolak request tanpa token
 - Tahap 3: pesanan (customer membeli buku, stok berkurang, memakai DB transaction)

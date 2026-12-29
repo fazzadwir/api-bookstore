@@ -20,7 +20,19 @@
 		file_server
 	}
 
-	# Endpoint lain dikunci sementara, karena tahap 1 belum punya login.
+	# Request yang membawa token login staf dicek oleh API (checkToken di auth.go), bukan basic auth:
+	# keduanya memakai header Authorization, jadi tidak bisa dikirim bersamaan. Token yang salah
+	# selalu dibalas 401 oleh API. Jangan pasang blok ini di depan versi API tanpa checkToken.
+	# /reset tetap hanya untuk akun server "admin", jadi tidak ikut aturan ini.
+	@token {
+		header Authorization "Bearer *"
+		not path /reset
+	}
+	handle @token {
+		reverse_proxy 127.0.0.1:8080
+	}
+
+	# Request lain, termasuk membuka /docs, /swagger/, daftar, dan login, dikunci basic auth.
 	# PERINGATAN: tanpa HTTPS, password ini dikirim tanpa enkripsi. Jangan simpan data asli.
 	# Buat hash password: caddy hash-password --plaintext 'password-kamu'
 	handle {

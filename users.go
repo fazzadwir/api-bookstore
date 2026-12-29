@@ -1,6 +1,7 @@
 package main
 
-// CRUD user (staf toko). Polanya sama dengan books.go, ditambah dua hal:
+// CRUD user (staf toko). Pendaftaran sendiri, login, dan persetujuan akun ada di auth.go.
+// Polanya sama dengan books.go, ditambah dua hal:
 //   1. password disimpan sebagai hash bcrypt, tidak pernah dikirim balik ke client
 //   2. email unik: dicek oleh constraint UNIQUE di database, lalu diubah jadi 409
 
@@ -21,6 +22,7 @@ type User struct {
 	Name      string    `json:"name"`
 	Email     string    `json:"email"`
 	Role      string    `json:"role"`
+	Status    string    `json:"status"` // pending = baru mendaftar, active = boleh login
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
@@ -53,30 +55,38 @@ func (in *UserInput) validate(passwordRequired bool) error {
 	return nil
 }
 
-const userColumns = "id, name, email, role, created_at, updated_at"
+const userColumns = "id, name, email, role, status, created_at, updated_at"
 
 func scanUser(row pgx.Row) (User, error) {
 	var u User
-	err := row.Scan(&u.ID, &u.Name, &u.Email, &u.Role, &u.CreatedAt, &u.UpdatedAt)
+	err := row.Scan(&u.ID, &u.Name, &u.Email, &u.Role, &u.Status, &u.CreatedAt, &u.UpdatedAt)
 	return u, err
 }
 
 func registerUserRoutes(mux *http.ServeMux, db *pgxpool.Pool) {
-	// GET /users?page=1&limit=10
+	// GET /users?page=1&limit=10&status=pending  (status opsional)
 	mux.HandleFunc("GET /users", func(w http.ResponseWriter, r *http.Request) {
 		page, err := parsePage(r)
 		if err != nil {
 			writeError(w, http.StatusBadRequest, err.Error())
 			return
 		}
-		if err := db.QueryRow(r.Context(), "SELECT COUNT(*) FROM users").Scan(&page.Total); err != nil {
+		status := r.URL.Query().Get("status")
+		if status != "" && status != "pending" && status != "active" {
+			writeError(w, http.StatusBadRequest, "status harus pending atau active")
+			return
+		}
+
+		// $1 = '' berarti tanpa filter.
+		if err := db.QueryRow(r.Context(),
+			"SELECT COUNT(*) FROM users WHERE $1::text = '' OR status = $1", status).Scan(&page.Total); err != nil {
 			serverError(w, err)
 			return
 		}
 
 		rows, err := db.Query(r.Context(),
-			"SELECT "+userColumns+" FROM users ORDER BY id LIMIT $1 OFFSET $2",
-			page.Limit, page.Offset())
+			"SELECT "+userColumns+" FROM users WHERE $1::text = '' OR status = $1 ORDER BY id LIMIT $2 OFFSET $3",
+			status, page.Limit, page.Offset())
 		if err != nil {
 			serverError(w, err)
 			return
@@ -176,6 +186,7 @@ func registerUserRoutes(mux *http.ServeMux, db *pgxpool.Pool) {
 		}
 
 		// newHash nil = tidak ganti password. COALESCE di SQL memakai hash lama bila nil.
+		// Bila diganti, token_version naik supaya token login yang lama tidak berlaku lagi.
 		var newHash *string
 		if in.Password != "" {
 			h, err := bcrypt.GenerateFromPassword([]byte(in.Password), bcrypt.DefaultCost)
@@ -190,7 +201,8 @@ func registerUserRoutes(mux *http.ServeMux, db *pgxpool.Pool) {
 		u, err := scanUser(db.QueryRow(r.Context(),
 			`UPDATE users
 			 SET name = $1, email = $2, role = $3,
-			     password_hash = COALESCE($4, password_hash),
+			     password_hash = COALESCE($4::text, password_hash),
+			     token_version = token_version + CASE WHEN $4::text IS NULL THEN 0 ELSE 1 END,
 			     updated_at = now()
 			 WHERE id = $5
 			 RETURNING `+userColumns,

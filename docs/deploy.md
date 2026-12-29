@@ -153,10 +153,12 @@ vps$ sudo mkdir -p /opt/bookstore
 vps$ sudo install -m 755 ~/bookstore /opt/bookstore/bookstore
 
 # file rahasia: hanya root yang bisa membaca (systemd membacanya sebagai root)
+# buat kunci token login: openssl rand -hex 32, lalu isikan ke JWT_SECRET
 vps$ sudo tee /etc/bookstore.env > /dev/null <<'EOF'
 DATABASE_URL=postgres://bookstore:PASSWORD_DB@127.0.0.1:5432/bookstore
 ADDR=127.0.0.1:8080
 ALLOW_RESET=true
+JWT_SECRET=HASIL_OPENSSL_RAND
 EOF
 vps$ sudo chmod 600 /etc/bookstore.env
 

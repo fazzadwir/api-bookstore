@@ -37,11 +37,12 @@ func setup(t *testing.T) (http.Handler, *pgxpool.Pool) {
 	}
 	t.Cleanup(db.Close)
 
-	_, err = db.Exec(context.Background(), "TRUNCATE users, books, customers RESTART IDENTITY")
+	_, err = db.Exec(context.Background(), "TRUNCATE users, books, customers RESTART IDENTITY CASCADE")
 	if err != nil {
 		t.Fatal(err)
 	}
-	return newMux(db), db
+	secret := []byte("rahasia-khusus-test-minimal-32-karakter")
+	return checkToken(db, secret, newMux(db, secret)), db
 }
 
 // do mengirim request ke handler dan mengembalikan status + body.
