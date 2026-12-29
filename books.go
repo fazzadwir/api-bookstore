@@ -17,6 +17,13 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
+// Batas harga dan stok. Kolom stock hanya memuat sampai sekitar 2 miliar, dan total pesanan
+// (50 buku x 99 eksemplar x harga) tidak boleh meluap.
+const (
+	maxPrice = 1_000_000_000
+	maxStock = 1_000_000_000
+)
+
 // Book adalah bentuk data buku di response JSON. Pointer dipakai untuk nilai yang boleh null.
 type Book struct {
 	ID            int64         `json:"id"`
@@ -68,8 +75,8 @@ type BookInput struct {
 
 // apply memasukkan isi input ke buku, lalu memeriksa hasilnya.
 func (in *BookInput) apply(b *Book) error {
-	b.Title = strings.TrimSpace(in.Title)
-	b.Author = strings.TrimSpace(in.Author)
+	b.Title = trimText(in.Title)
+	b.Author = trimText(in.Author)
 	b.Price = in.Price
 	b.Stock = in.Stock
 
@@ -79,7 +86,7 @@ func (in *BookInput) apply(b *Book) error {
 		}
 		*dst = "" // null sama dengan dikosongkan
 		if o.Value != nil {
-			*dst = strings.TrimSpace(*o.Value)
+			*dst = trimText(*o.Value)
 		}
 	}
 	setText(&b.ISBN, in.ISBN)
@@ -105,8 +112,12 @@ func (in *BookInput) apply(b *Book) error {
 		return errors.New("author wajib diisi")
 	case b.Price < 0:
 		return errors.New("price tidak boleh negatif")
+	case b.Price > maxPrice:
+		return errors.New("price maksimal 1000000000")
 	case b.Stock < 0:
 		return errors.New("stock tidak boleh negatif")
+	case b.Stock > maxStock:
+		return errors.New("stock maksimal 1000000000")
 	case b.PublishedYear != nil && (*b.PublishedYear < 1000 || *b.PublishedYear > maxYear):
 		return errors.New("published_year harus antara 1000 dan tahun depan")
 	case b.Pages != nil && (*b.Pages < 1 || *b.Pages > 100_000):
@@ -230,7 +241,7 @@ type bookFilter struct {
 
 // searchPattern mengubah kata kunci dari client menjadi pola ILIKE. Kosong = tanpa pencarian.
 func searchPattern(s string) string {
-	s = strings.TrimSpace(cleanText(s))
+	s = trimText(s)
 	if s == "" {
 		return ""
 	}

@@ -67,11 +67,12 @@ func asAdmin(db *pgxpool.Pool) http.Handler {
 }
 
 // do mengirim request ke handler dan mengembalikan status + body.
-func do(t *testing.T, h http.Handler, method, path, body string) (int, string) {
+func do(t testing.TB, h http.Handler, method, path, body string) (int, string) {
 	t.Helper()
 	req := httptest.NewRequest(method, path, strings.NewReader(body))
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
+	checkContract(t, method, path, rec.Code, rec.Header().Get("Content-Type"), rec.Body.String())
 	return rec.Code, rec.Body.String()
 }
 

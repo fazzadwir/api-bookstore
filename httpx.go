@@ -5,6 +5,7 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"io"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -37,7 +38,12 @@ func serverError(w http.ResponseWriter, err error) {
 // decodeJSON membaca body request ke dalam dst. Body dibatasi 1 MB.
 func decodeJSON(w http.ResponseWriter, r *http.Request, dst any) error {
 	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
-	if err := json.NewDecoder(r.Body).Decode(dst); err != nil {
+	dec := json.NewDecoder(r.Body)
+	if err := dec.Decode(dst); err != nil {
+		return errors.New("body harus JSON yang valid")
+	}
+	// Decode berhenti setelah satu nilai. Bila masih ada sisa, body-nya bukan satu JSON yang utuh.
+	if _, err := dec.Token(); err != io.EOF {
 		return errors.New("body harus JSON yang valid")
 	}
 	return nil
@@ -62,6 +68,9 @@ type Page struct {
 // Offset = jumlah baris yang dilewati sebelum halaman ini.
 func (p Page) Offset() int { return (p.Page - 1) * p.Limit }
 
+// maxPage membuat hitungan Offset tidak pernah meluap menjadi angka negatif.
+const maxPage = 1_000_000
+
 // parsePage membaca ?page= (default 1) dan ?limit= (default 10, maksimum 100).
 func parsePage(r *http.Request) (Page, error) {
 	p := Page{Page: 1, Limit: 10}
@@ -71,6 +80,9 @@ func parsePage(r *http.Request) (Page, error) {
 		n, err := strconv.Atoi(s)
 		if err != nil || n < 1 {
 			return p, errors.New("page harus bilangan bulat >= 1")
+		}
+		if n > maxPage {
+			return p, errors.New("page maksimal 1000000")
 		}
 		p.Page = n
 	}
@@ -108,6 +120,12 @@ func isCheckViolation(err error) bool {
 	return errors.As(err, &pgErr) && pgErr.Code == "23514"
 }
 
+// isLocked bernilai true bila LOCK ... NOWAIT gagal karena tabelnya sedang dipakai.
+func isLocked(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "55P03"
+}
+
 // Optional membedakan field JSON yang tidak dikirim (Set = false) dari yang dikirim null
 // (Set = true, Value = nil). Struct biasa tidak bisa membedakan keduanya.
 type Optional[T any] struct {
@@ -127,8 +145,12 @@ func cleanText(s string) string {
 	return strings.ReplaceAll(strings.ToValidUTF8(s, ""), "\x00", "")
 }
 
-// validEmail sengaja dibuat sederhana: cukup ada "@" di tengah.
+// trimText merapikan satu isian teks dari client. Pakai ini untuk semua teks yang akan disimpan.
+func trimText(s string) string { return strings.TrimSpace(cleanText(s)) }
+
+// validEmail sengaja dibuat sederhana: cukup ada "@" di tengah. Panjangnya dibatasi, karena email
+// ikut disimpan di index database dan index tidak bisa memuat teks yang sangat panjang.
 func validEmail(s string) bool {
 	i := strings.Index(s, "@")
-	return i > 0 && i < len(s)-1
+	return i > 0 && i < len(s)-1 && len(s) <= 254
 }

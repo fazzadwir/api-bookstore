@@ -36,8 +36,8 @@ type UserInput struct {
 
 // validate memeriksa input. passwordRequired = true saat create, false saat update.
 func (in *UserInput) validate(passwordRequired bool) error {
-	in.Name = strings.TrimSpace(in.Name)
-	in.Email = strings.ToLower(strings.TrimSpace(in.Email))
+	in.Name = trimText(in.Name)
+	in.Email = strings.ToLower(trimText(in.Email))
 	switch {
 	case in.Name == "":
 		return errors.New("name wajib diisi")

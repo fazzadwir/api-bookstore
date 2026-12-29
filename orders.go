@@ -10,7 +10,6 @@ import (
 	"errors"
 	"net/http"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -266,7 +265,7 @@ func registerOrderRoutes(mux *http.ServeMux, db *pgxpool.Pool) {
 			writeError(w, http.StatusBadRequest, err.Error())
 			return
 		}
-		to := strings.TrimSpace(in.Status)
+		to := trimText(in.Status)
 		if !slices.Contains(orderStatuses, to) {
 			writeError(w, http.StatusBadRequest, orderStatusHelp)
 			return

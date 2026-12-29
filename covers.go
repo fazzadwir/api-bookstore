@@ -14,7 +14,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"image"
-	_ "image/jpeg" // mendaftarkan pembaca JPEG dan PNG untuk image.DecodeConfig
+	_ "image/jpeg" // mendaftarkan pembaca JPEG dan PNG untuk image.Decode
 	_ "image/png"
 	"io"
 	"io/fs"
@@ -23,6 +23,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -47,6 +48,17 @@ func coverDir() string {
 		return dir
 	}
 	return "covers"
+}
+
+var decoding sync.Mutex
+
+// readable membuka seluruh gambar, supaya gambar yang terpotong tidak menjadi cover. Gambar 4000 x 4000
+// butuh puluhan MB memori selama dibuka, jadi dikerjakan satu per satu.
+func readable(data []byte) bool {
+	decoding.Lock()
+	defer decoding.Unlock()
+	_, _, err := image.Decode(bytes.NewReader(data))
+	return err == nil
 }
 
 // saveCover menyimpan gambar dengan nama baru yang acak, lalu mengembalikan namanya.
@@ -162,6 +174,11 @@ func registerCoverRoutes(mux *http.ServeMux, db *pgxpool.Pool) {
 		}
 		if cfg.Width > maxCoverSide || cfg.Height > maxCoverSide {
 			writeError(w, http.StatusBadRequest, "cover maksimal 4000 x 4000 piksel")
+			return
+		}
+
+		if !readable(data) {
+			writeError(w, http.StatusUnsupportedMediaType, "gambar rusak atau terpotong")
 			return
 		}
 

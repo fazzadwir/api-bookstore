@@ -27,7 +27,7 @@ type CategoryInput struct {
 }
 
 func (in *CategoryInput) validate() error {
-	in.Name = strings.TrimSpace(in.Name)
+	in.Name = trimText(in.Name)
 	switch {
 	case in.Name == "":
 		return errors.New("name wajib diisi")

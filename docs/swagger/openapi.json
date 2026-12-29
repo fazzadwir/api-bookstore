@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Bookstore API",
-    "version": "1.6.0",
+    "version": "1.6.1",
     "description": "API untuk mengelola toko buku: back office untuk staf, dan etalase beserta akun untuk pembeli.\n\n- Klik endpoint, lalu **Try it out** dan **Execute**. Request-nya benar-benar mengubah database.\n- Error dari endpoint selalu berbentuk `{\"error\": \"pesan\"}`. Alamat yang salah (404) dan metode yang salah (405) dibalas teks biasa.\n- Isi request paling besar 1 MB, dan cover paling besar 2 MB.\n- **Login dulu:** panggil `POST /auth/login`, dan tokennya otomatis terpasang di **Authorize**. Tanpa token, endpoint back office dibalas 401. Staff hanya boleh membaca, sedangkan admin boleh mengubah data.\n- **Akun contoh:** di laptop, `andi@toko.id` (admin) dan `budi@toko.id` (staff) memakai password `rahasia123`. Di server password-nya berbeda, tanyakan ke pemilik server.\n- **Akun pembeli terpisah:** login lewat `POST /store/auth/login`, lalu tokennya hanya berlaku di `/store/me` dan sekitarnya. Token staf ditolak di sana, dan token pembeli ditolak di back office. Akun contoh: `siti@mail.com`, password-nya sama dengan akun contoh staf.\n- **Terbuka tanpa login:** buku dan kategori di `/store`, gambar cover, daftar, dan login.\n- **Pesanan:** pembeli memesan lewat `POST /store/orders`, lalu admin memprosesnya lewat `PUT /orders/{id}/status`. Pembayarannya disimulasikan: `diproses` berarti uangnya sudah diterima."
   },
   "servers": [
@@ -247,6 +247,12 @@
                     "value": {
                       "error": "sort harus id, newest, title, price_asc, atau price_desc"
                     }
+                  },
+                  "page-6": {
+                    "summary": "page maksimal 1000000",
+                    "value": {
+                      "error": "page maksimal 1000000"
+                    }
                   }
                 }
               }
@@ -396,6 +402,18 @@
                     "summary": "category_id tidak ditemukan",
                     "value": {
                       "error": "category_id tidak ditemukan"
+                    }
+                  },
+                  "price-12": {
+                    "summary": "price maksimal 1000000000",
+                    "value": {
+                      "error": "price maksimal 1000000000"
+                    }
+                  },
+                  "stock-13": {
+                    "summary": "stock maksimal 1000000000",
+                    "value": {
+                      "error": "stock maksimal 1000000000"
                     }
                   }
                 }
@@ -656,6 +674,18 @@
                     "summary": "category_id tidak ditemukan",
                     "value": {
                       "error": "category_id tidak ditemukan"
+                    }
+                  },
+                  "price-13": {
+                    "summary": "price maksimal 1000000000",
+                    "value": {
+                      "error": "price maksimal 1000000000"
+                    }
+                  },
+                  "stock-14": {
+                    "summary": "stock maksimal 1000000000",
+                    "value": {
+                      "error": "stock maksimal 1000000000"
                     }
                   }
                 }
@@ -934,6 +964,12 @@
                     "value": {
                       "error": "cover harus gambar JPEG atau PNG"
                     }
+                  },
+                  "gambar-2": {
+                    "summary": "gambar rusak atau terpotong",
+                    "value": {
+                      "error": "gambar rusak atau terpotong"
+                    }
                   }
                 }
               }
@@ -1124,6 +1160,12 @@
                     "summary": "limit harus bilangan bulat >= 1",
                     "value": {
                       "error": "limit harus bilangan bulat >= 1"
+                    }
+                  },
+                  "page-3": {
+                    "summary": "page maksimal 1000000",
+                    "value": {
+                      "error": "page maksimal 1000000"
                     }
                   }
                 }
@@ -1630,6 +1672,12 @@
                     "value": {
                       "error": "status harus menunggu_pembayaran, diproses, dikirim, selesai, atau dibatalkan"
                     }
+                  },
+                  "page-4": {
+                    "summary": "page maksimal 1000000",
+                    "value": {
+                      "error": "page maksimal 1000000"
+                    }
                   }
                 }
               }
@@ -1959,6 +2007,12 @@
                     "summary": "limit harus bilangan bulat >= 1",
                     "value": {
                       "error": "limit harus bilangan bulat >= 1"
+                    }
+                  },
+                  "page-3": {
+                    "summary": "page maksimal 1000000",
+                    "value": {
+                      "error": "page maksimal 1000000"
                     }
                   }
                 }
@@ -2428,6 +2482,12 @@
                     "summary": "status harus pending atau active",
                     "value": {
                       "error": "status harus pending atau active"
+                    }
+                  },
+                  "page-4": {
+                    "summary": "page maksimal 1000000",
+                    "value": {
+                      "error": "page maksimal 1000000"
                     }
                   }
                 }
@@ -3394,6 +3454,12 @@
                     "value": {
                       "error": "sort harus newest, title, price_asc, atau price_desc"
                     }
+                  },
+                  "page-5": {
+                    "summary": "page maksimal 1000000",
+                    "value": {
+                      "error": "page maksimal 1000000"
+                    }
                   }
                 }
               }
@@ -3552,6 +3618,12 @@
                     "summary": "limit harus bilangan bulat >= 1",
                     "value": {
                       "error": "limit harus bilangan bulat >= 1"
+                    }
+                  },
+                  "page-3": {
+                    "summary": "page maksimal 1000000",
+                    "value": {
+                      "error": "page maksimal 1000000"
                     }
                   }
                 }
@@ -4224,6 +4296,12 @@
                     "value": {
                       "error": "limit harus bilangan bulat >= 1"
                     }
+                  },
+                  "page-3": {
+                    "summary": "page maksimal 1000000",
+                    "value": {
+                      "error": "page maksimal 1000000"
+                    }
                   }
                 }
               }
@@ -4422,6 +4500,12 @@
                     "summary": "masih ada 5 pesanan yang belum dibayar",
                     "value": {
                       "error": "masih ada 5 pesanan yang belum dibayar"
+                    }
+                  },
+                  "harga-5": {
+                    "summary": "harga Lelaki Harimau sedang diperiksa toko",
+                    "value": {
+                      "error": "harga Lelaki Harimau sedang diperiksa toko"
                     }
                   }
                 }
@@ -4696,6 +4780,9 @@
           },
           "404": {
             "description": "Server dijalankan tanpa `ALLOW_RESET=true`. Balasannya teks biasa."
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
           }
         }
       },
@@ -5027,13 +5114,15 @@
             "format": "int64",
             "minimum": 0,
             "default": 0,
-            "description": "Rupiah tanpa desimal. Kalau tidak dikirim, menjadi 0."
+            "description": "Rupiah tanpa desimal. Kalau tidak dikirim, menjadi 0.",
+            "maximum": 1000000000
           },
           "stock": {
             "type": "integer",
             "minimum": 0,
             "default": 0,
-            "description": "Kalau tidak dikirim, menjadi 0."
+            "description": "Kalau tidak dikirim, menjadi 0.",
+            "maximum": 1000000000
           },
           "isbn": {
             "type": "string",
@@ -5164,7 +5253,8 @@
           "email": {
             "type": "string",
             "default": "",
-            "description": "Opsional, kecuali customer-nya punya akun. Kalau diisi, harus ada @ di tengah."
+            "description": "Opsional, kecuali customer-nya punya akun. Kalau diisi, harus ada @ di tengah.",
+            "maxLength": 254
           },
           "phone": {
             "type": "string",
@@ -5261,7 +5351,8 @@
           },
           "email": {
             "type": "string",
-            "description": "Wajib dan tidak boleh kembar. Disimpan dengan huruf kecil."
+            "description": "Wajib dan tidak boleh kembar. Disimpan dengan huruf kecil.",
+            "maxLength": 254
           },
           "role": {
             "type": "string",
@@ -5294,7 +5385,8 @@
           },
           "email": {
             "type": "string",
-            "description": "Wajib dan tidak boleh kembar. Disimpan dengan huruf kecil."
+            "description": "Wajib dan tidak boleh kembar. Disimpan dengan huruf kecil.",
+            "maxLength": 254
           },
           "role": {
             "type": "string",
@@ -5344,7 +5436,8 @@
           },
           "email": {
             "type": "string",
-            "description": "Tidak boleh kembar. Disimpan dengan huruf kecil."
+            "description": "Tidak boleh kembar. Disimpan dengan huruf kecil.",
+            "maxLength": 254
           },
           "password": {
             "type": "string",

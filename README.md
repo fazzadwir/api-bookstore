@@ -125,6 +125,8 @@ TEST_DATABASE_URL=postgres://localhost:5432/bookstore_test go test ./...
 
 > Test mengosongkan semua tabel di `TEST_DATABASE_URL`. Jangan arahkan ke database yang berisi data penting.
 
+Edge case ada di `edge_test.go` (semua endpoint), `edge_admin_test.go`, dan `edge_store_test.go`. Selain itu, setiap balasan yang diterima test dicocokkan dengan `openapi.json` (lihat `contract_test.go`), jadi status atau field yang belum tercatat di sana membuat test gagal.
+
 ## Aturan umum API
 
 - Semua response berupa JSON.
@@ -146,7 +148,7 @@ TEST_DATABASE_URL=postgres://localhost:5432/bookstore_test go test ./...
 | 404 | Data tidak ditemukan |
 | 409 | Konflik, misalnya email sudah dipakai atau stok tidak cukup |
 | 413 | File cover lebih dari 2 MB |
-| 415 | File cover bukan JPEG atau PNG |
+| 415 | File cover bukan JPEG atau PNG, atau gambarnya rusak |
 | 429 | Terlalu banyak percobaan login atau pendaftaran |
 | 500 | Error di server |
 

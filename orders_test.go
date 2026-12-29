@@ -178,7 +178,7 @@ func TestOrderConcurrent(t *testing.T) {
 	var wg sync.WaitGroup
 	for i, token := range tokens {
 		wg.Go(func() {
-			codes[i], _ = doAs(api, token, "POST", "/store/orders", `{"items":[{"book_id":1,"quantity":1}]}`)
+			codes[i], _ = doAs(t, api, token, "POST", "/store/orders", `{"items":[{"book_id":1,"quantity":1}]}`)
 		})
 	}
 	wg.Wait()
@@ -200,7 +200,7 @@ func TestOrderConcurrent(t *testing.T) {
 	}
 	token := decode[AccountResult](t, expect(t, api, "POST", "/store/auth/login", `{"email":"`+email+`","password":"rahasia123"}`, 200)).Token
 	for range 10 {
-		wg.Go(func() { doAs(api, token, "POST", "/store/orders/"+strconv.FormatInt(id, 10)+"/cancel", "") })
+		wg.Go(func() { doAs(t, api, token, "POST", "/store/orders/"+strconv.FormatInt(id, 10)+"/cancel", "") })
 	}
 	wg.Wait()
 	if got := stock(t, admin, "1"); got != 1 {

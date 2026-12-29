@@ -6,7 +6,6 @@ package main
 import (
 	"errors"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -35,10 +34,10 @@ type CustomerInput struct {
 }
 
 func (in *CustomerInput) validate() error {
-	in.Name = strings.TrimSpace(in.Name)
-	in.Email = strings.TrimSpace(in.Email)
-	in.Phone = strings.TrimSpace(in.Phone)
-	in.Address = strings.TrimSpace(in.Address)
+	in.Name = trimText(in.Name)
+	in.Email = trimText(in.Email)
+	in.Phone = trimText(in.Phone)
+	in.Address = trimText(in.Address)
 	switch {
 	case in.Name == "":
 		return errors.New("name wajib diisi")

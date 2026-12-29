@@ -13,7 +13,9 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/crypto/bcrypt"
@@ -56,6 +58,31 @@ func replaceSeedPassword(ctx context.Context, db interface {
 	return nil
 }
 
+const resetTables = "users, books, categories, customers, orders, order_items"
+
+// beginReset memulai transaksi yang sudah mengunci semua tabel.
+//
+// Mengunci tabel satu per satu bisa membuat reset dan pesanan yang sedang disimpan saling menunggu
+// (deadlock), lalu salah satunya dibalas 500. Dengan NOWAIT, reset mendapat semuanya sekaligus, atau
+// melepas yang sudah dipegang dan mencoba lagi sebentar kemudian.
+func beginReset(ctx context.Context, db *pgxpool.Pool) (pgx.Tx, error) {
+	for try := 1; ; try++ {
+		tx, err := db.Begin(ctx)
+		if err != nil {
+			return nil, err
+		}
+		_, err = tx.Exec(ctx, "LOCK TABLE "+resetTables+" IN ACCESS EXCLUSIVE MODE NOWAIT")
+		if err == nil {
+			return tx, nil
+		}
+		tx.Rollback(ctx)
+		if !isLocked(err) || try == 100 { // sekitar 5 detik
+			return nil, err
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+}
+
 func registerResetRoute(mux *http.ServeMux, db *pgxpool.Pool) {
 	if os.Getenv("ALLOW_RESET") != "true" {
 		return // route tidak didaftarkan, jadi /reset merespons 404
@@ -74,15 +101,26 @@ func registerResetRoute(mux *http.ServeMux, db *pgxpool.Pool) {
 
 	mux.HandleFunc("POST /reset", func(w http.ResponseWriter, r *http.Request) {
 		// Transaksi: bila salah satu langkah gagal, semua dibatalkan dan data lama tetap utuh.
-		tx, err := db.Begin(r.Context())
+		tx, err := beginReset(r.Context(), db)
 		if err != nil {
 			serverError(w, err)
 			return
 		}
 		defer tx.Rollback(r.Context()) // tidak berpengaruh bila Commit sudah berhasil
 
+		// Setelah reset, id 1 bisa milik orang lain. Versi token yang belum pernah dipakai membuat semua
+		// token lama hangus. Memakai waktu saja tidak cukup, karena reset bisa ditekan dua kali per detik.
+		var version int
+		err = tx.QueryRow(r.Context(), `SELECT GREATEST(extract(epoch FROM now())::int,
+			(SELECT COALESCE(MAX(token_version), 0) + 1 FROM users),
+			(SELECT COALESCE(MAX(token_version), 0) + 1 FROM customers))`).Scan(&version)
+		if err != nil {
+			serverError(w, err)
+			return
+		}
+
 		// RESTART IDENTITY: id dimulai lagi dari 1. CASCADE: ikut kosongkan tabel yang merujuk ke sini.
-		if _, err := tx.Exec(r.Context(), "TRUNCATE users, books, categories, customers, orders, order_items RESTART IDENTITY CASCADE"); err != nil {
+		if _, err := tx.Exec(r.Context(), "TRUNCATE "+resetTables+" RESTART IDENTITY CASCADE"); err != nil {
 			serverError(w, err)
 			return
 		}
@@ -94,6 +132,12 @@ func registerResetRoute(mux *http.ServeMux, db *pgxpool.Pool) {
 		if err := replaceSeedPassword(r.Context(), tx); err != nil {
 			serverError(w, err)
 			return
+		}
+		for _, table := range []string{"users", "customers"} {
+			if _, err := tx.Exec(r.Context(), "UPDATE "+table+" SET token_version = $1", version); err != nil {
+				serverError(w, err)
+				return
+			}
 		}
 		if err := tx.Commit(r.Context()); err != nil {
 			serverError(w, err)

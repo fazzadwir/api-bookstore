@@ -195,7 +195,7 @@ func readLogin(w http.ResponseWriter, r *http.Request, limiter *loginLimiter) (i
 		writeError(w, http.StatusBadRequest, err.Error())
 		return in, false
 	}
-	in.Email = strings.ToLower(strings.TrimSpace(cleanText(in.Email)))
+	in.Email = strings.ToLower(trimText(in.Email))
 	switch {
 	case in.Email == "":
 		writeError(w, http.StatusBadRequest, "email wajib diisi")

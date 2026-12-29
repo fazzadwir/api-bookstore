@@ -57,10 +57,14 @@ type ProfileInput struct {
 	Address string `json:"address"`
 }
 
+func (in *ProfileInput) trim() {
+	in.Name = trimText(in.Name)
+	in.Phone = trimText(in.Phone)
+	in.Address = trimText(in.Address)
+}
+
 func (in *ProfileInput) validate() error {
-	in.Name = strings.TrimSpace(cleanText(in.Name))
-	in.Phone = strings.TrimSpace(cleanText(in.Phone))
-	in.Address = strings.TrimSpace(cleanText(in.Address))
+	in.trim()
 	switch {
 	case in.Name == "":
 		return errors.New("name wajib diisi")
@@ -99,8 +103,8 @@ func (in *AccountRegister) validate() error {
 	if err := in.ProfileInput.validate(); err != nil {
 		return err
 	}
-	in.Email = strings.ToLower(strings.TrimSpace(cleanText(in.Email)))
-	if !validEmail(in.Email) || len(in.Email) > 254 {
+	in.Email = strings.ToLower(trimText(in.Email))
+	if !validEmail(in.Email) {
 		return errors.New("email tidak valid")
 	}
 	return validatePassword(in.Password)

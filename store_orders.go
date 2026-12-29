@@ -61,6 +61,7 @@ func (in *OrderInput) validate(a Account) error {
 		seen[i.BookID] = true
 	}
 
+	in.trim() // isian yang hanya berisi spasi dianggap kosong
 	in.Name = cmp.Or(in.Name, a.Name)
 	in.Phone = cmp.Or(in.Phone, a.Phone)
 	in.Address = cmp.Or(in.Address, a.Address)
@@ -117,6 +118,9 @@ func createOrder(ctx context.Context, db *pgxpool.Pool, customerID int64, in Ord
 		}
 		if err != nil {
 			return 0, err
+		}
+		if b.Price > maxPrice { // data dari sebelum harga dibatasi
+			return 0, orderConflict("harga " + b.Title + " sedang diperiksa toko")
 		}
 		total += b.Price * int64(i.Quantity)
 	}
