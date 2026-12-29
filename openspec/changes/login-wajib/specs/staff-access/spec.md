@@ -24,4 +24,4 @@ Bila `SEED_PASSWORD` diisi, user yang masih memakai password dari `seed.sql` SHA
 - **THEN** login dengan password dari `seed.sql` dibalas `401`
 
 ### Requirement: Batas pendaftar
-`POST /auth/register` SHALL membalas `429` bila sudah ada 100 user berstatus `pending`.
+`POST /auth/register` SHALL membalas `429` bila sudah ada 100 user baru dalam satu jam terakhir. User yang mendaftar SHALL langsung bisa login dengan role `staff`.

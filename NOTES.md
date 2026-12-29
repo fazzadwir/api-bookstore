@@ -181,7 +181,7 @@ Semua orang masuk dengan akun staf masing-masing, lewat `/auth/login`. Tidak ada
 | Role | Untuk | Mengubah data dan reset? |
 |---|---|---|
 | `admin` | pemilik | ya |
-| `staff` | intern, daftar lewat `/auth/register` lalu disetujui admin | tidak (403, tombol reset tersembunyi) |
+| `staff` | intern, daftar lewat `/auth/register` | tidak (403, tombol reset tersembunyi) |
 
 Password tidak dicatat di repo.
 

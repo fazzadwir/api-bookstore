@@ -81,7 +81,7 @@ var loadSpec = sync.OnceValue(func() *apiSpec {
 })
 
 var (
-	idPart   = regexp.MustCompile(`^(/(?:store/)?(?:books|categories|customers|users|orders))/[^/]+(/(?:cover|approve|status|cancel))?$`)
+	idPart   = regexp.MustCompile(`^(/(?:store/)?(?:books|categories|customers|users|orders))/[^/]+(/(?:cover|status|cancel))?$`)
 	filePart = regexp.MustCompile(`^/covers/[^/]+$`)
 )
 
@@ -261,7 +261,7 @@ func TestRoleMatrix(t *testing.T) {
 			}
 		}
 	}
-	if locked != 36 {
-		t.Errorf("endpoint terkunci = %d, want 36", locked)
+	if locked != 35 {
+		t.Errorf("endpoint terkunci = %d, want 35", locked)
 	}
 }

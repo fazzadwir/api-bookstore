@@ -24,7 +24,7 @@ Stack: Go (hanya `net/http` bawaan), PostgreSQL, driver `pgx`.
 6. `covers.go`: upload gambar
 7. `store.go`: data yang boleh dilihat pembeli, tanpa login
 8. `users.go`: hash password dan email unik
-9. `auth.go`: daftar, persetujuan, login, dan pengecekan token
+9. `auth.go`: daftar, login, dan pengecekan token
 10. `jwt.go`: isi dan tanda tangan token
 11. `store_auth.go`: akun pembeli. Polanya sama dengan `auth.go`, tetapi tokennya terpisah
 12. `store_orders.go` dan `orders.go`: pesanan. Contoh transaksi yang aman saat banyak orang memesan bersamaan
@@ -144,7 +144,7 @@ Edge case ada di `edge_test.go` (semua endpoint), `edge_admin_test.go`, dan `edg
 | 204 | Data berhasil dihapus (tanpa body) |
 | 400 | Input salah (JSON rusak, field wajib kosong, id bukan angka) |
 | 401 | Belum login, token tidak berlaku, atau email dan password tidak cocok |
-| 403 | Sudah login tetapi tidak berhak, atau akun belum disetujui |
+| 403 | Sudah login tetapi tidak berhak |
 | 404 | Data tidak ditemukan |
 | 409 | Konflik, misalnya email sudah dipakai atau stok tidak cukup |
 | 413 | File cover lebih dari 2 MB |
@@ -303,18 +303,14 @@ api -i -X DELETE localhost:8080/customers/13
 
 ### Akun staf
 
-Staf mendaftar sendiri, admin menyetujui, lalu staf bisa login. Login membalas token JWT yang berlaku 8 jam. Kirim token itu di setiap request lewat header `Authorization: Bearer <token>`.
+Staf mendaftar sendiri, lalu langsung bisa login. Pendaftar selalu ber-role `staff`, jadi hanya bisa membaca. Admin bisa menaikkan role-nya lewat `PUT /users/{id}`. Login membalas token JWT yang berlaku 8 jam. Kirim token itu di setiap request lewat header `Authorization: Bearer <token>`.
 
 ```sh
-# Staf mendaftar. Role selalu staff, status pending.
+# Staf mendaftar. Role selalu staff.
 curl -X POST localhost:8080/auth/register \
   -d '{"name":"Fitri","email":"fitri@toko.id","password":"rahasia123"}'
 
-# Melihat pendaftar, lalu menyetujui (6 = id pendaftar)
-api "localhost:8080/users?status=pending"
-api -X POST localhost:8080/users/6/approve
-
-# Menolak pendaftar = menghapus user-nya
+# Menghapus akun yang tidak dikenal (6 = id user)
 api -i -X DELETE localhost:8080/users/6
 
 # Siapa pemilik token, lalu logout (berlaku untuk semua perangkat user itu)
@@ -322,7 +318,7 @@ api localhost:8080/auth/me
 api -i -X POST localhost:8080/auth/logout
 ```
 
-> Sebelum data asli dimasukkan ke server: pasang HTTPS, supaya password dan token tidak terkirim apa adanya.
+> Sebelum data asli dimasukkan ke server: pasang HTTPS, supaya password dan token tidak terkirim apa adanya. Batasi juga pendaftaran staf, karena siapa pun yang mendaftar langsung bisa melihat data customer dan pesanan.
 
 ### Users
 

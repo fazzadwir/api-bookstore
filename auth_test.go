@@ -1,6 +1,6 @@
 package main
 
-// Test alur akun staf: daftar, disetujui, login dengan token, logout.
+// Test alur akun staf: daftar, login dengan token, logout.
 // Butuh TEST_DATABASE_URL seperti api_test.go, kecuali TestToken dan TestJWTSecret.
 
 import (
@@ -51,48 +51,32 @@ func login(t *testing.T, h http.Handler, email, password string) string {
 	return res.Token
 }
 
-func TestRegisterApproveLogin(t *testing.T) {
+func TestRegisterLogin(t *testing.T) {
 	h, _ := setup(t)
-	expect(t, h, "POST", "/users", andi, 201)
 
-	// Mendaftar: selalu staff dan pending, email dikecilkan, password tidak bocor.
+	// Mendaftar: selalu staff, email dikecilkan, password tidak bocor.
 	body := expect(t, h, "POST", "/auth/register", fitri, 201)
 	u := decode[User](t, body)
-	if u.Role != "staff" || u.Status != "pending" || u.Email != "fitri@toko.id" || strings.Contains(body, "password") {
+	if u.Role != "staff" || u.Email != "fitri@toko.id" || strings.Contains(body, "password") {
 		t.Errorf("register = %s", body)
 	}
 	expect(t, h, "POST", "/auth/register", fitri, 409)
 
-	// Belum disetujui: password benar pun belum bisa masuk.
-	expect(t, h, "POST", "/auth/login", `{"email":"fitri@toko.id","password":"rahasia123"}`, 403)
-
-	pending := decode[List[User]](t, expect(t, h, "GET", "/users?status=pending", "", 200))
-	if pending.Meta.Total != 1 || len(pending.Data) != 1 || pending.Data[0].ID != u.ID {
-		t.Errorf("pending = %+v", pending)
-	}
-	expect(t, h, "GET", "/users?status=lain", "", 400)
-
-	// Menyetujui: harus login, dan harus admin.
-	approve := fmt.Sprintf("/users/%d/approve", u.ID)
-	admin := login(t, h, "andi@toko.id", "rahasia123")
-	expectAs(t, h, admin, "POST", "/users/99999/approve", "", 404)
-	expectAs(t, h, admin, "POST", "/users/abc/approve", "", 400)
-	expectAs(t, h, admin, "POST", approve, "", 200)
-
+	// Langsung bisa login, tetapi hanya untuk membaca.
 	staff := login(t, h, " FITRI@toko.id ", "rahasia123")
-	me := decode[User](t, expectAs(t, h, staff, "GET", "/auth/me", "", 200))
-	if me.ID != u.ID || me.Status != "active" {
+	if me := decode[User](t, expectAs(t, h, staff, "GET", "/auth/me", "", 200)); me.ID != u.ID {
 		t.Errorf("me = %+v", me)
 	}
-	expectAs(t, h, staff, "POST", approve, "", 403)
+	expectAs(t, h, staff, "GET", "/books", "", 200)
+	expectAs(t, h, staff, "POST", "/books", buku, 403)
 }
 
 func TestRegisterCannotChooseRole(t *testing.T) {
 	h, _ := setup(t)
 	u := decode[User](t, expect(t, h, "POST", "/auth/register",
-		`{"name":"X","email":"x@toko.id","password":"rahasia123","role":"admin","status":"active"}`, 201))
-	if u.Role != "staff" || u.Status != "pending" {
-		t.Errorf("pendaftar bisa memilih role atau status: %+v", u)
+		`{"name":"X","email":"x@toko.id","password":"rahasia123","role":"admin"}`, 201))
+	if u.Role != "staff" {
+		t.Errorf("pendaftar bisa memilih role: %+v", u)
 	}
 }
 
@@ -184,8 +168,8 @@ func TestLoginRequired(t *testing.T) {
 
 func TestRegisterLimit(t *testing.T) {
 	h, db := setup(t)
-	_, err := db.Exec(context.Background(), `INSERT INTO users (name, email, password_hash, role, status)
-		SELECT 'X', 'x' || n || '@toko.id', 'x', 'staff', 'pending' FROM generate_series(1, 100) n`)
+	_, err := db.Exec(context.Background(), `INSERT INTO users (name, email, password_hash, role)
+		SELECT 'X', 'x' || n || '@toko.id', 'x', 'staff' FROM generate_series(1, 100) n`)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -35,11 +35,6 @@ CREATE TABLE IF NOT EXISTS customers (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- status = pending untuk staf yang mendaftar sendiri dan belum disetujui admin.
--- Default active, supaya staf yang sudah ada tetap aktif.
-ALTER TABLE users ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'active'
-    CHECK (status IN ('pending', 'active'));
-
 -- token_version = angka yang ikut ditulis di token login. Logout dan ganti password menaikkannya,
 -- jadi semua token lama user itu langsung tidak berlaku.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0;

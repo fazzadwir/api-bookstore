@@ -83,31 +83,15 @@ func TestRegisterSameTime(t *testing.T) {
 	}
 }
 
-// A7, A8, A11, A12, A13: perubahan status akun langsung terasa.
-func TestStaffLifecycle(t *testing.T) {
+// A7, A13: akun yang dihapus langsung tidak bisa dipakai.
+func TestDeletedStaff(t *testing.T) {
 	h, _ := setup(t)
 	expect(t, h, "POST", "/users", andi, 201)
-	expect(t, h, "POST", "/users", strings.Replace(budi, "staff", "admin", 1), 201)
 	id := decode[User](t, expect(t, h, "POST", "/auth/register", fitri, 201)).ID
-	path := fmt.Sprintf("/users/%d", id)
-
-	edited := decode[User](t, expect(t, h, "PUT", path, `{"name":"Fitri A","email":"fitri@toko.id","role":"staff"}`, 200))
-	if edited.Status != "pending" {
-		t.Errorf("mengedit pendaftar mengaktifkannya: %+v", edited)
-	}
-	if l := decode[List[User]](t, expect(t, h, "GET", "/users?status=active", "", 200)); l.Meta.Total != 2 {
-		t.Errorf("user aktif = %d, want 2", l.Meta.Total)
-	}
-	expect(t, h, "DELETE", path, "", 204) // ditolak
+	admin, staff := login(t, h, "andi@toko.id", "rahasia123"), login(t, h, "fitri@toko.id", "rahasia123")
+	expectAs(t, h, admin, "DELETE", fmt.Sprintf("/users/%d", id), "", 204)
+	expectAs(t, h, staff, "GET", "/auth/me", "", 401)
 	expect(t, h, "POST", "/auth/login", `{"email":"fitri@toko.id","password":"rahasia123"}`, 401)
-
-	if u := decode[User](t, expect(t, h, "POST", "/users/1/approve", "", 200)); u.Status != "active" || u.Role != "admin" {
-		t.Errorf("menyetujui akun aktif mengubahnya: %+v", u)
-	}
-
-	first, second := login(t, h, "andi@toko.id", "rahasia123"), login(t, h, "budi@toko.id", "rahasia123")
-	expectAs(t, h, first, "DELETE", "/users/2", "", 204)
-	expectAs(t, h, second, "GET", "/auth/me", "", 401)
 }
 
 // A9: kunci login terbuka sendiri setelah 15 menit.

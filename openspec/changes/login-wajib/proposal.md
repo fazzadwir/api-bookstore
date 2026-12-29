@@ -9,7 +9,7 @@ Selama ini ada dua lapis login: akun server di Caddy (`admin` dan `dev`), lalu a
 - **BREAKING**: API membalas `401` untuk request tanpa token, kecuali `/health`, `/docs`, `/swagger/`, `/covers/`, `/store/`, daftar, dan login.
 - `/reset` hanya untuk token admin.
 - `SEED_PASSWORD` mengganti password user contoh saat aplikasi mulai dan setiap reset, karena password aslinya tertulis di repo yang public.
-- Pendaftaran ditutup sementara bila sudah ada 100 pendaftar yang belum disetujui, karena sekarang terbuka untuk umum.
+- Pendaftaran ditutup sementara bila ada 100 akun baru dalam satu jam, karena terbuka untuk umum. Pendaftar langsung aktif sebagai `staff`, tanpa persetujuan admin. Database lama masih punya kolom `users.status`, yang tidak dibaca lagi.
 - `deploy/Caddyfile` tanpa basic auth.
 
 ## Capabilities

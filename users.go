@@ -1,6 +1,6 @@
 package main
 
-// CRUD user (staf toko). Pendaftaran sendiri, login, dan persetujuan akun ada di auth.go.
+// CRUD user (staf toko). Pendaftaran sendiri dan login ada di auth.go.
 // Polanya sama dengan customers.go, ditambah dua hal:
 //   1. password disimpan sebagai hash bcrypt, tidak pernah dikirim balik ke client
 //   2. email unik: dicek oleh constraint UNIQUE di database, lalu diubah jadi 409
@@ -22,7 +22,6 @@ type User struct {
 	Name      string    `json:"name"`
 	Email     string    `json:"email"`
 	Role      string    `json:"role"`
-	Status    string    `json:"status"` // pending = baru mendaftar, active = boleh login
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
@@ -64,38 +63,30 @@ func validatePassword(password string) error {
 	return nil
 }
 
-const userColumns = "id, name, email, role, status, created_at, updated_at"
+const userColumns = "id, name, email, role, created_at, updated_at"
 
 func scanUser(row pgx.Row) (User, error) {
 	var u User
-	err := row.Scan(&u.ID, &u.Name, &u.Email, &u.Role, &u.Status, &u.CreatedAt, &u.UpdatedAt)
+	err := row.Scan(&u.ID, &u.Name, &u.Email, &u.Role, &u.CreatedAt, &u.UpdatedAt)
 	return u, err
 }
 
 func registerUserRoutes(mux *http.ServeMux, db *pgxpool.Pool) {
-	// GET /users?page=1&limit=10&status=pending  (status opsional)
+	// GET /users?page=1&limit=10
 	mux.HandleFunc("GET /users", func(w http.ResponseWriter, r *http.Request) {
 		page, err := parsePage(r)
 		if err != nil {
 			writeError(w, http.StatusBadRequest, err.Error())
 			return
 		}
-		status := r.URL.Query().Get("status")
-		if status != "" && status != "pending" && status != "active" {
-			writeError(w, http.StatusBadRequest, "status harus pending atau active")
-			return
-		}
-
-		// $1 = '' berarti tanpa filter.
-		if err := db.QueryRow(r.Context(),
-			"SELECT COUNT(*) FROM users WHERE $1::text = '' OR status = $1", status).Scan(&page.Total); err != nil {
+		if err := db.QueryRow(r.Context(), "SELECT COUNT(*) FROM users").Scan(&page.Total); err != nil {
 			serverError(w, err)
 			return
 		}
 
 		rows, err := db.Query(r.Context(),
-			"SELECT "+userColumns+" FROM users WHERE $1::text = '' OR status = $1 ORDER BY id LIMIT $2 OFFSET $3",
-			status, page.Limit, page.Offset())
+			"SELECT "+userColumns+" FROM users ORDER BY id LIMIT $1 OFFSET $2",
+			page.Limit, page.Offset())
 		if err != nil {
 			serverError(w, err)
 			return

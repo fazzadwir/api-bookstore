@@ -1,9 +1,8 @@
 package main
 
-// Akun staf: daftar sendiri, disetujui admin, lalu login dengan token.
+// Akun staf: daftar sendiri, lalu login dengan token.
 //
-//	POST /auth/register        staf mendaftar, akun berstatus pending
-//	POST /users/{id}/approve   admin menyetujui, status menjadi active
+//	POST /auth/register        staf mendaftar, dan langsung bisa login
 //	POST /auth/login           membalas token JWT (jwt.go)
 //	GET  /auth/me              siapa pemilik token
 //	POST /auth/logout          mematikan semua token user itu
@@ -25,8 +24,6 @@ import (
 
 const (
 	tokenTTL = 8 * time.Hour // kira-kira satu hari kerja
-
-	maxPending = 100 // pendaftar yang belum disetujui; lebih dari ini pendaftaran ditutup sementara
 
 	maxLoginFails   = 5 // salah password berturut-turut sebelum email dikunci sementara
 	loginLockWindow = 15 * time.Minute
@@ -55,8 +52,8 @@ type LoginResult struct {
 // userKey adalah kunci untuk menyimpan user yang login di context request.
 type userKey struct{}
 
-// tokenUser mencari pemilik token. Token dianggap tidak berlaku bila user sudah dihapus, belum
-// aktif, sudah logout atau ganti password (token_version naik), atau data direset setelah login.
+// tokenUser mencari pemilik token. Token dianggap tidak berlaku bila user sudah dihapus,
+// sudah logout atau ganti password (token_version naik), atau data direset setelah login.
 func tokenUser(ctx context.Context, db *pgxpool.Pool, secret []byte, token string) (User, error) {
 	c, err := parseToken(secret, token, time.Now())
 	if err != nil {
@@ -66,7 +63,7 @@ func tokenUser(ctx context.Context, db *pgxpool.Pool, secret []byte, token strin
 		return User{}, errToken
 	}
 	u, err := scanUser(db.QueryRow(ctx,
-		"SELECT "+userColumns+" FROM users WHERE id = $1 AND token_version = $2 AND status = 'active'",
+		"SELECT "+userColumns+" FROM users WHERE id = $1 AND token_version = $2",
 		c.UserID, c.Version))
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && c.IssuedAt < u.CreatedAt.Unix()) {
 		return User{}, errToken
@@ -237,14 +234,14 @@ func registerAuthRoutes(mux *http.ServeMux, db *pgxpool.Pool, secret []byte) {
 			return
 		}
 
-		// Pendaftaran terbuka untuk umum, jadi jangan biarkan pendaftar palsu memenuhi database.
-		var pending int
-		if err := db.QueryRow(r.Context(), "SELECT COUNT(*) FROM users WHERE status = 'pending'").Scan(&pending); err != nil {
+		// Pendaftaran terbuka untuk umum dan langsung aktif, jadi jumlahnya dibatasi seperti di toko.
+		var recent int
+		if err := db.QueryRow(r.Context(), "SELECT COUNT(*) FROM users WHERE created_at > now() - interval '1 hour'").Scan(&recent); err != nil {
 			serverError(w, err)
 			return
 		}
-		if pending >= maxPending {
-			writeError(w, http.StatusTooManyRequests, "terlalu banyak pendaftar yang belum disetujui, coba lagi nanti")
+		if recent >= maxRegistrationsPerHour {
+			writeError(w, http.StatusTooManyRequests, "terlalu banyak pendaftaran, coba lagi nanti")
 			return
 		}
 
@@ -254,8 +251,8 @@ func registerAuthRoutes(mux *http.ServeMux, db *pgxpool.Pool, secret []byte) {
 			return
 		}
 		u, err := scanUser(db.QueryRow(r.Context(),
-			`INSERT INTO users (name, email, password_hash, role, status)
-			 VALUES ($1, $2, $3, 'staff', 'pending')
+			`INSERT INTO users (name, email, password_hash, role)
+			 VALUES ($1, $2, $3, 'staff')
 			 RETURNING `+userColumns,
 			user.Name, user.Email, string(hash)))
 		if isUniqueViolation(err) {
@@ -299,11 +296,6 @@ func registerAuthRoutes(mux *http.ServeMux, db *pgxpool.Pool, secret []byte) {
 			serverError(w, err)
 			return
 		}
-		if u.Status != "active" {
-			writeError(w, http.StatusForbidden, "akun menunggu persetujuan admin")
-			return
-		}
-
 		now := time.Now()
 		expires := now.Add(tokenTTL)
 		token, err := signToken(secret, Claims{UserID: u.ID, Version: version, IssuedAt: now.Unix(), Expires: expires.Unix()})
@@ -329,26 +321,5 @@ func registerAuthRoutes(mux *http.ServeMux, db *pgxpool.Pool, secret []byte) {
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
-	})
-
-	// POST /users/{id}/approve. Hanya admin, karena staff sudah ditolak di checkToken.
-	// Menolak pendaftar = DELETE /users/{id}.
-	mux.HandleFunc("POST /users/{id}/approve", func(w http.ResponseWriter, r *http.Request) {
-		id, err := parseID(r)
-		if err != nil {
-			writeError(w, http.StatusBadRequest, err.Error())
-			return
-		}
-		u, err := scanUser(db.QueryRow(r.Context(),
-			"UPDATE users SET status = 'active', updated_at = now() WHERE id = $1 RETURNING "+userColumns, id))
-		if errors.Is(err, pgx.ErrNoRows) {
-			writeError(w, http.StatusNotFound, "user not found")
-			return
-		}
-		if err != nil {
-			serverError(w, err)
-			return
-		}
-		writeJSON(w, http.StatusOK, u) // akun yang sudah aktif tetap aktif
 	})
 }

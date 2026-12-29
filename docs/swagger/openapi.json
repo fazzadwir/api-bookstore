@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Bookstore API",
-    "version": "1.6.1",
+    "version": "1.7.0",
     "description": "API untuk mengelola toko buku: back office untuk staf, dan etalase beserta akun untuk pembeli.\n\n- Klik endpoint, lalu **Try it out** dan **Execute**. Request-nya benar-benar mengubah database.\n- Error dari endpoint selalu berbentuk `{\"error\": \"pesan\"}`. Alamat yang salah (404) dan metode yang salah (405) dibalas teks biasa.\n- Isi request paling besar 1 MB, dan cover paling besar 2 MB.\n- **Login dulu:** panggil `POST /auth/login`, dan tokennya otomatis terpasang di **Authorize**. Tanpa token, endpoint back office dibalas 401. Staff hanya boleh membaca, sedangkan admin boleh mengubah data.\n- **Akun contoh:** di laptop, `andi@toko.id` (admin) dan `budi@toko.id` (staff) memakai password `rahasia123`. Di server password-nya berbeda, tanyakan ke pemilik server.\n- **Akun pembeli terpisah:** login lewat `POST /store/auth/login`, lalu tokennya hanya berlaku di `/store/me` dan sekitarnya. Token staf ditolak di sana, dan token pembeli ditolak di back office. Akun contoh: `siti@mail.com`, password-nya sama dengan akun contoh staf.\n- **Terbuka tanpa login:** buku dan kategori di `/store`, gambar cover, daftar, dan login.\n- **Pesanan:** pembeli memesan lewat `POST /store/orders`, lalu admin memprosesnya lewat `PUT /orders/{id}/status`. Pembayarannya disimulasikan: `diproses` berarti uangnya sudah diterima."
   },
   "servers": [
@@ -18,11 +18,12 @@
   ],
   "tags": [
     {
-      "name": "Sistem"
+      "name": "Sistem",
+      "description": ""
     },
     {
       "name": "Akun",
-      "description": "Daftar, persetujuan, dan login staf"
+      "description": "Daftar dan login staf"
     },
     {
       "name": "Books",
@@ -2415,18 +2416,6 @@
           },
           {
             "$ref": "#/components/parameters/limit"
-          },
-          {
-            "name": "status",
-            "in": "query",
-            "description": "Kosong berarti semua. `pending` menampilkan pendaftar yang menunggu persetujuan.",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "pending",
-                "active"
-              ]
-            }
           }
         ],
         "responses": {
@@ -2444,7 +2433,6 @@
                       "name": "Andi Pratama",
                       "email": "andi@toko.id",
                       "role": "admin",
-                      "status": "active",
                       "created_at": "2026-12-04T03:12:45.120391Z",
                       "updated_at": "2026-12-04T03:12:45.120391Z"
                     }
@@ -2478,12 +2466,6 @@
                       "error": "limit harus bilangan bulat >= 1"
                     }
                   },
-                  "status-3": {
-                    "summary": "status harus pending atau active",
-                    "value": {
-                      "error": "status harus pending atau active"
-                    }
-                  },
                   "page-4": {
                     "summary": "page maksimal 1000000",
                     "value": {
@@ -2508,7 +2490,7 @@
         ],
         "operationId": "createUser",
         "summary": "Menambah user",
-        "description": "Admin membuat akun staf secara langsung, tanpa persetujuan. Password disimpan sebagai hash bcrypt.",
+        "description": "Admin membuat akun staf. Password disimpan sebagai hash bcrypt.",
         "requestBody": {
           "required": true,
           "content": {
@@ -2538,7 +2520,6 @@
                   "name": "Budi",
                   "email": "budi.baru@toko.id",
                   "role": "staff",
-                  "status": "active",
                   "created_at": "2026-12-04T03:12:45.120391Z",
                   "updated_at": "2026-12-04T03:12:45.120391Z"
                 }
@@ -2655,7 +2636,6 @@
                   "name": "Andi Pratama",
                   "email": "andi@toko.id",
                   "role": "admin",
-                  "status": "active",
                   "created_at": "2026-12-04T03:12:45.120391Z",
                   "updated_at": "2026-12-04T03:12:45.120391Z"
                 }
@@ -2741,7 +2721,6 @@
                   "name": "Andi Pratama",
                   "email": "andi@toko.id",
                   "role": "admin",
-                  "status": "active",
                   "created_at": "2026-12-04T03:12:45.120391Z",
                   "updated_at": "2026-12-28T06:40:02.518204Z"
                 }
@@ -2915,7 +2894,7 @@
         ],
         "operationId": "register",
         "summary": "Mendaftar sebagai staf",
-        "description": "Staf mendaftar sendiri. Akunnya selalu ber-role `staff` dan berstatus `pending`, jadi belum bisa login sebelum disetujui admin.",
+        "description": "Staf mendaftar sendiri. Akunnya selalu ber-role `staff` dan langsung bisa login.",
         "security": [],
         "requestBody": {
           "required": true,
@@ -2934,7 +2913,7 @@
         },
         "responses": {
           "201": {
-            "description": "Pendaftaran diterima, menunggu persetujuan.",
+            "description": "Akun dibuat, dan langsung bisa login.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2945,7 +2924,6 @@
                   "name": "Fitri",
                   "email": "fitri@toko.id",
                   "role": "staff",
-                  "status": "pending",
                   "created_at": "2026-12-04T03:12:45.120391Z",
                   "updated_at": "2026-12-04T03:12:45.120391Z"
                 }
@@ -3019,7 +2997,7 @@
             }
           },
           "429": {
-            "description": "Sudah ada 100 pendaftar yang belum disetujui.",
+            "description": "Sudah ada 100 akun baru dalam satu jam terakhir.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3027,9 +3005,9 @@
                 },
                 "examples": {
                   "terlalu-1": {
-                    "summary": "terlalu banyak pendaftar yang belum disetujui, coba lagi nanti",
+                    "summary": "terlalu banyak pendaftaran, coba lagi nanti",
                     "value": {
-                      "error": "terlalu banyak pendaftar yang belum disetujui, coba lagi nanti"
+                      "error": "terlalu banyak pendaftaran, coba lagi nanti"
                     }
                   }
                 }
@@ -3081,7 +3059,6 @@
                     "name": "Andi Pratama",
                     "email": "andi@toko.id",
                     "role": "admin",
-                    "status": "active",
                     "created_at": "2026-12-04T03:12:45.120391Z",
                     "updated_at": "2026-12-04T03:12:45.120391Z"
                   }
@@ -3137,24 +3114,6 @@
               }
             }
           },
-          "403": {
-            "description": "Password benar, tetapi akun belum disetujui.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "examples": {
-                  "akun-1": {
-                    "summary": "akun menunggu persetujuan admin",
-                    "value": {
-                      "error": "akun menunggu persetujuan admin"
-                    }
-                  }
-                }
-              }
-            }
-          },
           "429": {
             "description": "Lima kali gagal untuk email yang sama.",
             "content": {
@@ -3200,7 +3159,6 @@
                   "name": "Andi Pratama",
                   "email": "andi@toko.id",
                   "role": "admin",
-                  "status": "active",
                   "created_at": "2026-12-04T03:12:45.120391Z",
                   "updated_at": "2026-12-04T03:12:45.120391Z"
                 }
@@ -3230,96 +3188,6 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError"
-          }
-        }
-      }
-    },
-    "/users/{id}/approve": {
-      "parameters": [
-        {
-          "name": "id",
-          "in": "path",
-          "required": true,
-          "description": "Nomor user.",
-          "schema": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 1
-          },
-          "example": 6
-        }
-      ],
-      "post": {
-        "tags": [
-          "Akun"
-        ],
-        "operationId": "approveUser",
-        "summary": "Menyetujui pendaftar",
-        "description": "Mengubah status menjadi `active`. Harus memakai token admin. Untuk menolak pendaftar, hapus user-nya.",
-        "responses": {
-          "200": {
-            "description": "Akun aktif dan bisa login.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/User"
-                },
-                "example": {
-                  "id": 6,
-                  "name": "Fitri",
-                  "email": "fitri@toko.id",
-                  "role": "staff",
-                  "status": "active",
-                  "created_at": "2026-12-04T03:12:45.120391Z",
-                  "updated_at": "2026-12-04T03:12:45.120391Z"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "`id` tidak valid.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "examples": {
-                  "id-1": {
-                    "summary": "id harus bilangan bulat positif",
-                    "value": {
-                      "error": "id harus bilangan bulat positif"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "description": "Data tidak ditemukan.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "examples": {
-                  "user-1": {
-                    "summary": "user not found",
-                    "value": {
-                      "error": "user not found"
-                    }
-                  }
-                }
-              }
-            }
           },
           "500": {
             "$ref": "#/components/responses/ServerError"
@@ -5293,7 +5161,6 @@
           "name",
           "email",
           "role",
-          "status",
           "created_at",
           "updated_at"
         ],
@@ -5316,14 +5183,6 @@
               "admin",
               "staff"
             ]
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "pending",
-              "active"
-            ],
-            "description": "`pending`: baru mendaftar, belum bisa login. `active`: boleh login."
           },
           "created_at": {
             "type": "string",
