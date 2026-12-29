@@ -102,6 +102,12 @@ func isForeignKeyViolation(err error) bool {
 	return errors.As(err, &pgErr) && pgErr.Code == "23503"
 }
 
+// isCheckViolation bernilai true bila data melanggar aturan CHECK di schema.sql.
+func isCheckViolation(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23514"
+}
+
 // Optional membedakan field JSON yang tidak dikirim (Set = false) dari yang dikirim null
 // (Set = true, Value = nil). Struct biasa tidak bisa membedakan keduanya.
 type Optional[T any] struct {

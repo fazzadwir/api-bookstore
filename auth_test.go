@@ -140,6 +140,7 @@ func TestLoginRequired(t *testing.T) {
 	public := map[string]bool{
 		"GET /health": true, "POST /auth/register": true, "POST /auth/login": true, "GET /covers/{file}": true,
 		"GET /store/books": true, "GET /store/books/{id}": true, "GET /store/categories": true,
+		"POST /store/auth/register": true, "POST /store/auth/login": true,
 	}
 	routes := specRoutes(t)
 	routes["GET /tidak-ada"] = true
@@ -188,7 +189,7 @@ func TestRegisterLimit(t *testing.T) {
 
 // Di server, user contoh tidak boleh memakai password yang tertulis di repo, juga setelah reset.
 func TestSeedPassword(t *testing.T) {
-	if strings.Count(seedSQL, seedPasswordHash) != 5 {
+	if strings.Count(seedSQL, seedPasswordHash) != 6 {
 		t.Fatal("seedPasswordHash tidak sama dengan hash di seed.sql")
 	}
 	h, db := setup(t)
@@ -230,6 +231,8 @@ func TestSeedPassword(t *testing.T) {
 		t.Errorf("password contoh kembali setelah reset: %d user", n)
 	}
 	login(t, h, "eko@toko.id", "password-server-uji")
+	expect(t, h, "POST", "/store/auth/login", `{"email":"siti@mail.com","password":"rahasia123"}`, 401)
+	expect(t, h, "POST", "/store/auth/login", `{"email":"siti@mail.com","password":"password-server-uji"}`, 200)
 }
 
 func TestResetRoles(t *testing.T) {

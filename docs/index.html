@@ -103,6 +103,7 @@
         <li><code>price</code> dalam rupiah tanpa desimal: <code>85000</code>.</li>
         <li>Login dulu di bagian Akun. Tanpa login, endpoint back office dibalas 401. Di laptop, password akun contoh <code>rahasia123</code>. Di server password-nya berbeda, tanyakan ke pemilik server.</li>
         <li>Setelah login, request berikutnya memakai token akun itu. Muat ulang halaman untuk melepasnya.</li>
+        <li>Akun pembeli terpisah dari akun staf, dan tokennya hanya berlaku di <code>/store/</code>. Akun contohnya <code>siti@mail.com</code>.</li>
         <li>Request di halaman ini benar-benar mengubah database.</li>
       </ul>
     </div>
@@ -338,6 +339,46 @@ const endpoints = [
     flow: ["`JOIN books` yang berstatus `published`, lalu `GROUP BY` kategori. Kategori kosong tidak ikut.", "Kirim 200 dengan `{data, meta}`, urut nama."],
     status: "200 OK, 400 page/limit tidak valid" },
 
+  { group: "Akun Pembeli", name: "Mendaftar sebagai Pembeli", method: "POST", path: "/store/auth/register", body: { name: "Nina", email: "nina@mail.com", password: "rahasia123", phone: "0812-3456-7890", address: "Jl. Braga No. 1, Bandung" }, file: "store_auth.go",
+    desc: "Pembeli mendaftar sendiri. Akunnya langsung aktif, dan balasannya sudah berisi token.",
+    use: "Halaman daftar di toko.",
+    flow: [
+      "Baca body dengan `decodeJSON`, lalu periksa dengan `validate`. Salah: 400.",
+      "Email sudah ada di tabel `customers`: 409. Termasuk yang dicatat staf, supaya orang lain tidak bisa mengaku sebagai pembeli itu.",
+      "Simpan ke `customers` dengan hash password dari bcrypt.",
+      "Buat token dengan `aud: store`, lalu kirim 201 dengan token dan profilnya.",
+    ],
+    status: "201 dibuat, 400 data tidak valid, 409 email sudah dipakai, 429 terlalu banyak pendaftaran" },
+  { group: "Akun Pembeli", name: "Login Pembeli", method: "POST", path: "/store/auth/login", body: { email: "siti@mail.com", password: "rahasia123" }, file: "store_auth.go",
+    desc: "Login dengan akun pembeli. Halaman ini memakai tokennya untuk endpoint pembeli.",
+    use: "Halaman masuk di toko.",
+    flow: [
+      "Lima kali gagal dalam 15 menit untuk email yang sama: 429.",
+      "Cari customer dengan email itu yang punya password. Bandingkan dengan bcrypt. Tidak cocok: 401.",
+      "Kirim 200 dengan token dan profilnya.",
+    ],
+    status: "200 OK, 400 data tidak valid, 401 salah, 429 terlalu sering" },
+  { group: "Akun Pembeli", name: "Melihat Profil Sendiri", method: "GET", path: "/store/me", file: "store_auth.go",
+    desc: "Profil pembeli yang sedang login.",
+    use: "Halaman profil, dan untuk memutuskan tampil tombol Masuk atau nama pembeli.",
+    flow: ["`checkToken` memeriksa token dengan `tokenAccount`. Token staf tidak punya `aud: store`, jadi dibalas 401.", "Kirim 200 dengan profilnya."],
+    status: "200 OK, 401 belum login sebagai pembeli" },
+  { group: "Akun Pembeli", name: "Mengubah Profil dan Alamat", method: "PUT", path: "/store/me", body: { name: "Siti Nurhaliza", phone: "081234567801", address: "Jl. Dago No. 25, Bandung" }, file: "store_auth.go",
+    desc: "Ubah nama, telepon, dan alamat. Kirim semua field. Email tidak bisa diubah dari sini.",
+    use: "Halaman profil dan alamat pengiriman.",
+    flow: ["Periksa isian dengan `validate`. Salah: 400.", "`UPDATE` baris milik pembeli yang login. Id-nya dari token, bukan dari URL, jadi profil orang lain tidak bisa diubah.", "Kirim 200 dengan data terbaru."],
+    status: "200 OK, 400 data tidak valid, 401 belum login sebagai pembeli" },
+  { group: "Akun Pembeli", name: "Mengganti Password", method: "PUT", path: "/store/me/password", body: { current_password: "rahasia123", new_password: "password-baru" }, file: "store_auth.go",
+    desc: "Ganti password. Semua token lama hangus, dan balasannya berisi token baru.",
+    use: "Halaman ganti password di toko.",
+    flow: ["Bandingkan `current_password` dengan hash yang tersimpan. Tidak cocok: 403.", "Simpan hash baru dan naikkan `token_version`, supaya perangkat lain ikut keluar.", "Kirim 200 dengan token baru untuk perangkat ini."],
+    status: "200 OK, 400 data tidak valid, 401 belum login sebagai pembeli, 403 password sekarang salah, 429 terlalu sering" },
+  { group: "Akun Pembeli", name: "Logout Pembeli", method: "POST", path: "/store/auth/logout", file: "store_auth.go",
+    desc: "Matikan semua token pembeli ini.",
+    use: "Tombol Keluar di toko.",
+    flow: ["Naikkan `token_version` di `customers`.", "Kirim 204 tanpa body."],
+    status: "204 selesai (tanpa body), 401 belum login sebagai pembeli" },
+
   { group: "Customers", name: "Mengambil Semua Customer", method: "GET", path: "/customers?page=1&limit=10", file: "customers.go", flow: flow.list("customers"),
     desc: "Daftar customer.",
     use: "Melihat daftar pembeli yang pernah terdaftar.",
@@ -351,9 +392,9 @@ const endpoints = [
     use: "Mendaftarkan pembeli baru di kasir.",
     status: "201 dibuat, 400 data tidak valid" },
   { group: "Customers", name: "Mengubah Customer", method: "PUT", path: "/customers/1", body: { ...customer, address: "Jakarta" }, file: "customers.go", flow: flow.update("customers"),
-    desc: "Ubah customer. Kirim semua field.",
+    desc: "Ubah customer. Kirim semua field. Email customer yang punya akun (`has_account`) dipakai untuk login, jadi tidak boleh kosong.",
     use: "Memperbarui alamat atau nomor telepon pembeli.",
-    status: "200 OK, 400 data tidak valid, 404 tidak ditemukan" },
+    status: "200 OK, 400 data tidak valid, 404 tidak ditemukan, 409 email sudah dipakai akun lain" },
   { group: "Customers", name: "Menghapus Customer", method: "DELETE", path: "/customers/1", file: "customers.go", flow: flow.remove("customers"),
     desc: "Hapus customer.",
     use: "Menghapus data pembeli, misalnya atas permintaan pembeli itu sendiri.",
@@ -416,8 +457,9 @@ function withCode(text) {
   });
 }
 
-// Token dari POST /auth/login, dipakai untuk request berikutnya sampai logout atau halaman ditutup.
-let token = "";
+// Token dari login, dipakai untuk request berikutnya sampai logout atau halaman ditutup.
+// token milik staf, sedangkan storeToken milik pembeli dan hanya dikirim ke /store/.
+let token = "", storeToken = "";
 
 function curlFor(method, url, body, sentToken) {
   let c = "curl";
@@ -436,8 +478,9 @@ async function send(ep, card) {
   // Body dikirim apa adanya, termasuk JSON yang rusak, supaya error 400 bisa dicoba.
   const body = ep.body ? q(".body").value : ep.upload ? q(".upload").files[0] : undefined;
 
+  const isStore = url.startsWith("/store/");
   // Daftar dan login selalu dikirim tanpa token.
-  const sentToken = ["/auth/login", "/auth/register"].includes(url) ? "" : token;
+  const sentToken = /\/auth\/(login|register)$/.test(url) ? "" : isStore ? storeToken : token;
   const headers = sentToken ? { Authorization: "Bearer " + sentToken } : {};
 
   q(".send").disabled = true;
@@ -450,6 +493,8 @@ async function send(ep, card) {
     if (isImage) q(".picture").src = URL.createObjectURL(await res.blob());
     if (res.ok && url === "/auth/login") token = JSON.parse(text).token;
     if (res.ok && url === "/auth/logout") token = "";
+    if (res.ok && isStore && text.startsWith('{"token"')) storeToken = JSON.parse(text).token;
+    if (res.ok && url === "/store/auth/logout") storeToken = "";
     if (res.ok && url.startsWith("/auth/log")) showReset(); // akun berganti, hak aksesnya ikut berganti
     q(".code").textContent = res.status + " " + res.statusText;
     q(".code").className = "code " + (res.status < 300 ? "ok" : res.status < 500 ? "warn" : "err");
@@ -563,7 +608,7 @@ $("reset").onclick = async () => {
   try {
     const res = await fetch("/reset", { method: "POST", headers: { Authorization: "Bearer " + token } });
     if (res.ok) {
-      token = ""; // user ikut direset, jadi token lama tidak berlaku lagi
+      token = storeToken = ""; // akunnya ikut direset, jadi token lama tidak berlaku lagi
       msg.textContent = "Selesai: data kembali ke awal (20 buku, 12 customer, 5 user). Login lagi untuk melanjutkan.";
       document.querySelectorAll(".result").forEach((r) => (r.hidden = true));
     } else if (res.status === 404) {

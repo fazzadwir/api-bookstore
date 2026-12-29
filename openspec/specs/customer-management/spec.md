@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Mengelola data pembeli toko (customers). Customer tidak login; datanya dipakai staf, dan di tahap 3 menjadi pemilik pesanan.
+Mengelola data pembeli toko (customers) dari back office. Akun dan login pembeli diatur di change `akun-pembeli`.
 
 ## Requirements
 

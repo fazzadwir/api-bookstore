@@ -22,10 +22,10 @@ import (
 //go:embed seed.sql
 var seedSQL string
 
-// seedPasswordHash adalah hash password "rahasia123" milik semua user di seed.sql.
+// seedPasswordHash adalah hash password "rahasia123" milik semua akun contoh di seed.sql.
 const seedPasswordHash = "$2a$10$pcU4JxMw1hhe5MEfS8c.hOjOVChJzUkCTsmWhlq3Rxt06fDg1saxC"
 
-// replaceSeedPassword mengganti password user contoh dengan isi env SEED_PASSWORD.
+// replaceSeedPassword mengganti password akun contoh, staf dan pembeli, dengan isi env SEED_PASSWORD.
 //
 // Password aslinya tertulis di repo yang public, jadi server yang bisa dibuka dari internet wajib
 // mengisi SEED_PASSWORD. Dipanggil saat aplikasi mulai dan setiap reset. Password yang sudah
@@ -35,7 +35,7 @@ func replaceSeedPassword(ctx context.Context, db interface {
 }) error {
 	password := os.Getenv("SEED_PASSWORD")
 	if password == "" {
-		slog.Warn("SEED_PASSWORD kosong, user contoh memakai password dari seed.sql: hanya untuk laptop")
+		slog.Warn("SEED_PASSWORD kosong, akun contoh memakai password dari seed.sql: hanya untuk laptop")
 		return nil
 	}
 	if len(password) < 12 || len(password) > 72 { // 72 = batas bcrypt
@@ -46,10 +46,14 @@ func replaceSeedPassword(ctx context.Context, db interface {
 		return err
 	}
 	// token_version naik, supaya token yang dibuat dengan password lama ikut hangus.
-	_, err = db.Exec(ctx,
-		"UPDATE users SET password_hash = $1, token_version = token_version + 1 WHERE password_hash = $2",
-		string(hash), seedPasswordHash)
-	return err
+	for _, table := range []string{"users", "customers"} {
+		if _, err := db.Exec(ctx,
+			"UPDATE "+table+" SET password_hash = $1, token_version = token_version + 1 WHERE password_hash = $2",
+			string(hash), seedPasswordHash); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func registerResetRoute(mux *http.ServeMux, db *pgxpool.Pool) {

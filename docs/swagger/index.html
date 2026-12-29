@@ -21,13 +21,14 @@
     defaultModelsExpandDepth: 0,
     validatorUrl: null, // jangan kirim alamat spec ke layanan validator luar
     // Setelah login berhasil, pasang tokennya di tombol Authorize. Setelah logout atau reset, lepas lagi.
+    // Token staf dan token pembeli disimpan terpisah, lalu dipakai sesuai endpoint-nya.
     responseInterceptor: (res) => {
-      if (res.ok && res.url.endsWith("/auth/login")) {
-        ui.preauthorizeApiKey("tokenLogin", JSON.parse(res.text).token);
-      }
-      if (res.ok && (res.url.endsWith("/auth/logout") || res.obj?.status === "data dikembalikan ke seed")) {
-        ui.authActions.logout(["tokenLogin"]);
-      }
+      if (!res.ok || res.url.endsWith("openapi.json")) return res;
+      const path = new URL(res.url).pathname;
+      const scheme = path.startsWith("/store/") ? "tokenPembeli" : "tokenLogin";
+      if (res.obj?.token) ui.preauthorizeApiKey(scheme, res.obj.token);
+      if (path.endsWith("/auth/logout")) ui.authActions.logout([scheme]);
+      if (res.obj?.status === "data dikembalikan ke seed") ui.authActions.logout(["tokenLogin", "tokenPembeli"]);
       return res;
     },
   });

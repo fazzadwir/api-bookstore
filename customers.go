@@ -14,11 +14,15 @@ import (
 )
 
 type Customer struct {
-	ID        int64     `json:"id"`
-	Name      string    `json:"name"`
-	Email     string    `json:"email"`
-	Phone     string    `json:"phone"`
-	Address   string    `json:"address"`
+	ID      int64  `json:"id"`
+	Name    string `json:"name"`
+	Email   string `json:"email"`
+	Phone   string `json:"phone"`
+	Address string `json:"address"`
+
+	// HasAccount = pembeli mendaftar sendiri dan bisa login (store_auth.go).
+	HasAccount bool `json:"has_account"`
+
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
@@ -44,11 +48,11 @@ func (in *CustomerInput) validate() error {
 	return nil
 }
 
-const customerColumns = "id, name, email, phone, address, created_at, updated_at"
+const customerColumns = "id, name, email, phone, address, password_hash <> '', created_at, updated_at"
 
 func scanCustomer(row pgx.Row) (Customer, error) {
 	var c Customer
-	err := row.Scan(&c.ID, &c.Name, &c.Email, &c.Phone, &c.Address, &c.CreatedAt, &c.UpdatedAt)
+	err := row.Scan(&c.ID, &c.Name, &c.Email, &c.Phone, &c.Address, &c.HasAccount, &c.CreatedAt, &c.UpdatedAt)
 	return c, err
 }
 
@@ -163,6 +167,15 @@ func registerCustomerRoutes(mux *http.ServeMux, db *pgxpool.Pool) {
 			in.Name, in.Email, in.Phone, in.Address, id))
 		if errors.Is(err, pgx.ErrNoRows) {
 			writeError(w, http.StatusNotFound, "customer not found")
+			return
+		}
+		// Dua aturan ini hanya berlaku untuk customer yang punya akun, dan dijaga database (schema.sql).
+		if isCheckViolation(err) {
+			writeError(w, http.StatusBadRequest, "email wajib diisi, karena customer ini punya akun")
+			return
+		}
+		if isUniqueViolation(err) {
+			writeError(w, http.StatusConflict, "email sudah dipakai akun lain")
 			return
 		}
 		if err != nil {

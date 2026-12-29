@@ -5,7 +5,7 @@
 -- VPS:   sudo -u postgres psql bookstore < ~/seed.sql
 --        (pakai "<", bukan -f: user postgres tidak bisa membaca /home/<user>)
 --
--- Semua user dummy memakai password: rahasia123
+-- Semua user dummy, dan akun pembeli siti@mail.com, memakai password: rahasia123
 
 INSERT INTO users (name, email, password_hash, role)
 SELECT * FROM (VALUES
@@ -98,8 +98,11 @@ LEFT JOIN categories c ON c.slug = v.category
 WHERE NOT EXISTS (SELECT 1 FROM books)
 ORDER BY v.no;
 
-INSERT INTO customers (name, email, phone, address)
-SELECT * FROM (VALUES
+-- Siti punya akun pembeli, untuk mencoba POST /store/auth/login. Customer lain dicatat staf, tanpa akun.
+INSERT INTO customers (name, email, phone, address, password_hash)
+SELECT v.*, CASE WHEN v.email = 'siti@mail.com'
+    THEN '$2a$10$pcU4JxMw1hhe5MEfS8c.hOjOVChJzUkCTsmWhlq3Rxt06fDg1saxC' ELSE '' END
+FROM (VALUES
     ('Siti Nurhaliza',  'siti@mail.com',    '081234567801', 'Jl. Merdeka No. 10, Bandung'),
     ('Rudi Hartono',    'rudi@mail.com',    '081234567802', 'Jl. Sudirman No. 45, Jakarta'),
     ('Ayu Wulandari',   'ayu@mail.com',     '081234567803', 'Jl. Malioboro No. 7, Yogyakarta'),

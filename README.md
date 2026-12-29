@@ -2,13 +2,13 @@
 
 REST API sederhana untuk toko buku, dibuat sebagai bahan belajar Go untuk intern.
 
-Berisi CRUD untuk empat resource, pendaftaran dan login staf, serta etalase untuk pembeli:
+Berisi CRUD untuk empat resource, pendaftaran dan login staf, serta etalase dan akun untuk pembeli:
 
 | Resource | Isi |
 |---|---|
 | `books` | katalog buku: data lengkap, stok, dan cover |
 | `categories` | kategori buku |
-| `customers` | data pembeli |
+| `customers` | data pembeli, termasuk akun untuk login di toko |
 | `users` | data staf toko (password disimpan sebagai hash) |
 
 Stack: Go (hanya `net/http` bawaan), PostgreSQL, driver `pgx`.
@@ -25,7 +25,8 @@ Stack: Go (hanya `net/http` bawaan), PostgreSQL, driver `pgx`.
 8. `users.go`: hash password dan email unik
 9. `auth.go`: daftar, persetujuan, login, dan pengecekan token
 10. `jwt.go`: isi dan tanda tangan token
-11. `api_test.go`, `auth_test.go`, `catalog_test.go`, dan `store_test.go`: cara menguji semua endpoint di atas
+11. `store_auth.go`: akun pembeli. Polanya sama dengan `auth.go`, tetapi tokennya terpisah
+12. `api_test.go`, `auth_test.go`, `catalog_test.go`, `store_test.go`, dan `store_auth_test.go`: cara menguji semua endpoint di atas
 
 ## Setup di mesin baru
 
@@ -58,7 +59,7 @@ createdb bookstore
 psql bookstore -f schema.sql
 ```
 
-Opsional: isi data dummy (20 buku, 12 customer, 5 user dengan password `rahasia123`). Data hanya diisi bila tabel masih kosong.
+Opsional: isi data dummy (20 buku, 12 customer, 5 user). Semua user dan akun pembeli `siti@mail.com` memakai password `rahasia123`. Data hanya diisi bila tabel masih kosong.
 
 ```sh
 psql bookstore -f seed.sql
@@ -85,7 +86,7 @@ Environment variable yang dipakai:
 | `DATABASE_URL` | ya | - | `postgres://user:pass@localhost:5432/bookstore` |
 | `ADDR` | tidak | `:8080` | `127.0.0.1:8080` |
 | `ALLOW_RESET` | tidak | mati | `true` untuk mengaktifkan `POST /reset` dan tombol **Reset data** di `/docs` |
-| `SEED_PASSWORD` | di VPS | password contoh dari `seed.sql` | password semua user contoh, 12 sampai 72 karakter. Dipasang saat aplikasi mulai dan setiap reset |
+| `SEED_PASSWORD` | di VPS | password contoh dari `seed.sql` | password semua akun contoh, 12 sampai 72 karakter. Dipasang saat aplikasi mulai dan setiap reset |
 | `COVER_DIR` | tidak | `covers` | `/var/lib/bookstore/covers`, folder gambar cover hasil upload |
 | `JWT_SECRET` | di VPS | acak, berganti setiap restart | kunci tanda tangan token login, minimal 32 karakter: `openssl rand -hex 32` |
 | `TEST_DATABASE_URL` | hanya untuk test DB | - | `postgres://localhost:5432/bookstore_test` (lihat bagian test) |
@@ -144,16 +145,16 @@ TEST_DATABASE_URL=postgres://localhost:5432/bookstore_test go test ./...
 | 409 | Konflik, misalnya email atau ISBN sudah dipakai |
 | 413 | File cover lebih dari 2 MB |
 | 415 | File cover bukan JPEG atau PNG |
-| 429 | Terlalu banyak percobaan login, atau terlalu banyak pendaftar yang belum disetujui |
+| 429 | Terlalu banyak percobaan login atau pendaftaran |
 | 500 | Error di server |
 
 ## Contoh request
 
-Semua endpoint butuh login, kecuali `/health`, `/docs`, `/swagger/`, `/covers/`, `/store/`, daftar, dan login. Ambil token dulu, lalu buat singkatan `api` supaya token ikut di setiap request:
+Semua endpoint butuh login, kecuali `/health`, `/docs`, `/swagger/`, `/covers/`, buku dan kategori di `/store/`, daftar, dan login. Ambil token dulu, lalu buat singkatan `api` supaya token ikut di setiap request:
 
 ```sh
 TOKEN=$(curl -s localhost:8080/auth/login -d '{"email":"andi@toko.id","password":"rahasia123"}' | jq -r .token)
-api() { api "$@"; }
+api() { curl -H "Authorization: Bearer $TOKEN" "$@"; }
 ```
 
 `andi@toko.id` adalah admin dari `seed.sql`. Role `staff` hanya boleh membaca. Database tanpa `seed.sql` belum punya admin: daftar lewat `/auth/register`, lalu jadikan admin langsung di database:
@@ -172,6 +173,34 @@ curl "localhost:8080/store/books?q=andrea&category=novel&in_stock=true&sort=pric
 curl localhost:8080/store/books/1
 curl localhost:8080/store/categories
 ```
+
+### Akun pembeli
+
+Pembeli mendaftar sendiri dan langsung bisa login. Akunnya disimpan di tabel `customers`. Token pembeli hanya berlaku di `/store/`, dan token staf ditolak di sana.
+
+```sh
+# Daftar. Balasannya sudah berisi token. 409 bila email sudah ada di data customer.
+curl -X POST localhost:8080/store/auth/register \
+  -d '{"name":"Nina","email":"nina@mail.com","password":"rahasia123"}'
+
+# Login, lalu buat singkatan seperti `api` di atas
+PEMBELI=$(curl -s localhost:8080/store/auth/login -d '{"email":"siti@mail.com","password":"rahasia123"}' | jq -r .token)
+toko() { curl -H "Authorization: Bearer $PEMBELI" "$@"; }
+
+# Melihat profil, lalu mengubah nama, telepon, dan alamat
+toko localhost:8080/store/me
+toko -X PUT localhost:8080/store/me \
+  -d '{"name":"Siti Nurhaliza","phone":"081234567801","address":"Jl. Dago No. 25, Bandung"}'
+
+# Ganti password. Token lama hangus, dan balasannya berisi token baru.
+toko -X PUT localhost:8080/store/me/password \
+  -d '{"current_password":"rahasia123","new_password":"password-baru"}'
+
+# Logout (berlaku untuk semua perangkat pembeli itu)
+toko -i -X POST localhost:8080/store/auth/logout
+```
+
+Pembeli yang sudah dicatat staf tidak bisa mendaftar dengan email yang sama, karena belum ada verifikasi email. Staf bisa mengosongkan email di data lamanya bila pembeli itu ingin punya akun.
 
 ### Books
 
@@ -300,4 +329,4 @@ Setup awal server: [docs/deploy.md](docs/deploy.md). Catatan alur sehari-hari: [
 ## Rencana berikutnya
 
 - UI admin (`slicing-bookstore`) memakai login token. Versi sekarang masih mengirim basic auth, jadi belum cocok dengan API ini
-- Akun pembeli, lalu pesanan. Rinciannya di [docs/rencana-customer-side.md](docs/rencana-customer-side.md)
+- Pesanan. Rinciannya di [docs/rencana-customer-side.md](docs/rencana-customer-side.md)

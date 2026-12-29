@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Bookstore API",
-    "version": "1.4.0",
-    "description": "API untuk mengelola buku, customer, dan user toko.\n\n- Klik endpoint, lalu **Try it out** dan **Execute**. Request-nya benar-benar mengubah database.\n- Error dari endpoint selalu berbentuk `{\"error\": \"pesan\"}`. Alamat yang salah (404) dan metode yang salah (405) dibalas teks biasa.\n- Isi request paling besar 1 MB, dan cover paling besar 2 MB.\n- **Login dulu:** panggil `POST /auth/login`, dan tokennya otomatis terpasang di **Authorize**. Tanpa token, endpoint back office dibalas 401. Staff hanya boleh membaca, sedangkan admin boleh mengubah data.\n- **Akun contoh:** di laptop, `andi@toko.id` (admin) dan `budi@toko.id` (staff) memakai password `rahasia123`. Di server password-nya berbeda, tanyakan ke pemilik server.\n- **Terbuka tanpa login:** semua alamat yang diawali `/store` (etalase untuk pembeli), gambar cover, daftar, dan login.\n- Pesanan belum ada di API, jadi belum tercantum di sini."
+    "version": "1.5.0",
+    "description": "API untuk mengelola toko buku: back office untuk staf, dan etalase beserta akun untuk pembeli.\n\n- Klik endpoint, lalu **Try it out** dan **Execute**. Request-nya benar-benar mengubah database.\n- Error dari endpoint selalu berbentuk `{\"error\": \"pesan\"}`. Alamat yang salah (404) dan metode yang salah (405) dibalas teks biasa.\n- Isi request paling besar 1 MB, dan cover paling besar 2 MB.\n- **Login dulu:** panggil `POST /auth/login`, dan tokennya otomatis terpasang di **Authorize**. Tanpa token, endpoint back office dibalas 401. Staff hanya boleh membaca, sedangkan admin boleh mengubah data.\n- **Akun contoh:** di laptop, `andi@toko.id` (admin) dan `budi@toko.id` (staff) memakai password `rahasia123`. Di server password-nya berbeda, tanyakan ke pemilik server.\n- **Akun pembeli terpisah:** login lewat `POST /store/auth/login`, lalu tokennya hanya berlaku di `/store/me` dan sekitarnya. Token staf ditolak di sana, dan token pembeli ditolak di back office. Akun contoh: `siti@mail.com`, password-nya sama dengan akun contoh staf.\n- **Terbuka tanpa login:** buku dan kategori di `/store`, gambar cover, daftar, dan login.\n- Pesanan belum ada di API, jadi belum tercantum di sini."
   },
   "servers": [
     {
@@ -43,6 +43,10 @@
     {
       "name": "Etalase",
       "description": "Halaman toko untuk pembeli, terbuka tanpa login"
+    },
+    {
+      "name": "Akun pembeli",
+      "description": "Daftar, login, profil, dan alamat. Memakai token pembeli, bukan token staf"
     },
     {
       "name": "Data latihan",
@@ -1523,6 +1527,7 @@
                       "email": "siti@mail.com",
                       "phone": "081234567801",
                       "address": "Jl. Merdeka No. 10, Bandung",
+                      "has_account": true,
                       "created_at": "2026-12-04T03:12:45.120391Z",
                       "updated_at": "2026-12-04T03:12:45.120391Z"
                     }
@@ -1605,6 +1610,7 @@
                   "email": "nina@mail.com",
                   "phone": "08123456789",
                   "address": "Bandung",
+                  "has_account": false,
                   "created_at": "2026-12-04T03:12:45.120391Z",
                   "updated_at": "2026-12-04T03:12:45.120391Z"
                 }
@@ -1680,6 +1686,7 @@
                   "email": "siti@mail.com",
                   "phone": "081234567801",
                   "address": "Jl. Merdeka No. 10, Bandung",
+                  "has_account": true,
                   "created_at": "2026-12-04T03:12:45.120391Z",
                   "updated_at": "2026-12-04T03:12:45.120391Z"
                 }
@@ -1736,7 +1743,7 @@
         ],
         "operationId": "updateCustomer",
         "summary": "Mengubah customer",
-        "description": "Memperbarui data pembeli.\n\nKirim **semua** field. Kontak yang tidak dikirim berubah menjadi kosong.",
+        "description": "Memperbarui data pembeli.\n\nKirim **semua** field. Kontak yang tidak dikirim berubah menjadi kosong.\n\nCustomer yang punya akun (`has_account`) memakai email ini untuk login, jadi email-nya wajib diisi dan tidak boleh sama dengan akun lain. Password-nya tidak bisa dilihat atau diubah dari sini.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1767,6 +1774,7 @@
                   "email": "siti@mail.com",
                   "phone": "081234567801",
                   "address": "Jakarta",
+                  "has_account": true,
                   "created_at": "2026-12-04T03:12:45.120391Z",
                   "updated_at": "2026-12-28T06:40:02.518204Z"
                 }
@@ -1804,6 +1812,12 @@
                     "value": {
                       "error": "body harus JSON yang valid"
                     }
+                  },
+                  "email-5": {
+                    "summary": "email wajib diisi, karena customer ini punya akun",
+                    "value": {
+                      "error": "email wajib diisi, karena customer ini punya akun"
+                    }
                   }
                 }
               }
@@ -1833,6 +1847,24 @@
               }
             }
           },
+          "409": {
+            "description": "Email sudah dipakai akun pembeli lain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "email-1": {
+                    "summary": "email sudah dipakai akun lain",
+                    "value": {
+                      "error": "email sudah dipakai akun lain"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "500": {
             "$ref": "#/components/responses/ServerError"
           }
@@ -1844,7 +1876,7 @@
         ],
         "operationId": "deleteCustomer",
         "summary": "Menghapus customer",
-        "description": "Menghapus data pembeli. Tidak bisa dibatalkan.",
+        "description": "Menghapus data pembeli. Tidak bisa dibatalkan.\n\nBila customer punya akun, akunnya ikut terhapus dan tokennya langsung tidak berlaku.",
         "responses": {
           "204": {
             "description": "Terhapus, tanpa isi."
@@ -3114,6 +3146,586 @@
         }
       }
     },
+    "/store/auth/register": {
+      "post": {
+        "tags": [
+          "Akun pembeli"
+        ],
+        "operationId": "registerAccount",
+        "summary": "Mendaftar sebagai pembeli",
+        "description": "Akun langsung aktif, dan balasannya sudah berisi token, jadi pembeli tidak perlu login lagi.\n\nEmail yang sudah dicatat staf di data customer juga dibalas 409. Tanpa verifikasi email, orang lain bisa mengaku sebagai pembeli itu.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountRegister"
+              },
+              "example": {
+                "name": "Nina",
+                "email": "nina@mail.com",
+                "password": "rahasia123",
+                "phone": "0812-3456-7890",
+                "address": "Jl. Braga No. 1, Bandung"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Akun dibuat dan langsung login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountResult"
+                },
+                "example": {
+                  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOjEsInZlciI6MCwiaWF0IjoxNzk4NTQyNjg3LCJleHAiOjE3OTg1NzE0ODcsImF1ZCI6InN0b3JlIn0.contoh-tanda-tangan",
+                  "expires_at": "2026-12-29T11:11:27Z",
+                  "customer": {
+                    "id": 13,
+                    "name": "Nina",
+                    "email": "nina@mail.com",
+                    "phone": "0812-3456-7890",
+                    "address": "Jl. Braga No. 1, Bandung",
+                    "created_at": "2026-12-04T03:12:45.120391Z",
+                    "updated_at": "2026-12-04T03:12:45.120391Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Isian ditolak. Hanya kesalahan pertama yang dikirim.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "name-1": {
+                    "summary": "name wajib diisi",
+                    "value": {
+                      "error": "name wajib diisi"
+                    }
+                  },
+                  "name-2": {
+                    "summary": "name maksimal 100 karakter",
+                    "value": {
+                      "error": "name maksimal 100 karakter"
+                    }
+                  },
+                  "phone-3": {
+                    "summary": "phone harus 8 sampai 15 angka",
+                    "value": {
+                      "error": "phone harus 8 sampai 15 angka"
+                    }
+                  },
+                  "address-4": {
+                    "summary": "address maksimal 500 karakter",
+                    "value": {
+                      "error": "address maksimal 500 karakter"
+                    }
+                  },
+                  "email-5": {
+                    "summary": "email tidak valid",
+                    "value": {
+                      "error": "email tidak valid"
+                    }
+                  },
+                  "password-6": {
+                    "summary": "password wajib diisi",
+                    "value": {
+                      "error": "password wajib diisi"
+                    }
+                  },
+                  "password-7": {
+                    "summary": "password minimal 8 karakter",
+                    "value": {
+                      "error": "password minimal 8 karakter"
+                    }
+                  },
+                  "password-8": {
+                    "summary": "password maksimal 72 karakter",
+                    "value": {
+                      "error": "password maksimal 72 karakter"
+                    }
+                  },
+                  "body-9": {
+                    "summary": "body harus JSON yang valid",
+                    "value": {
+                      "error": "body harus JSON yang valid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Email sudah punya akun, atau sudah dicatat staf.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "email-1": {
+                    "summary": "email sudah dipakai",
+                    "value": {
+                      "error": "email sudah dipakai"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Lebih dari 100 pendaftaran dalam satu jam.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "terlalu-1": {
+                    "summary": "terlalu banyak pendaftaran, coba lagi nanti",
+                    "value": {
+                      "error": "terlalu banyak pendaftaran, coba lagi nanti"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/store/auth/login": {
+      "post": {
+        "tags": [
+          "Akun pembeli"
+        ],
+        "operationId": "loginAccount",
+        "summary": "Login pembeli",
+        "description": "Membalas token yang berlaku 8 jam. Di halaman ini token langsung terpasang di **Authorize**, terpisah dari token staf.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Login"
+              },
+              "example": {
+                "email": "siti@mail.com",
+                "password": "rahasia123"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountResult"
+                },
+                "example": {
+                  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOjEsInZlciI6MCwiaWF0IjoxNzk4NTQyNjg3LCJleHAiOjE3OTg1NzE0ODcsImF1ZCI6InN0b3JlIn0.contoh-tanda-tangan",
+                  "expires_at": "2026-12-29T11:11:27Z",
+                  "customer": {
+                    "id": 1,
+                    "name": "Siti Nurhaliza",
+                    "email": "siti@mail.com",
+                    "phone": "081234567801",
+                    "address": "Jl. Merdeka No. 10, Bandung",
+                    "created_at": "2026-12-04T03:12:45.120391Z",
+                    "updated_at": "2026-12-04T03:12:45.120391Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Isian ditolak.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "email-1": {
+                    "summary": "email wajib diisi",
+                    "value": {
+                      "error": "email wajib diisi"
+                    }
+                  },
+                  "password-2": {
+                    "summary": "password wajib diisi",
+                    "value": {
+                      "error": "password wajib diisi"
+                    }
+                  },
+                  "body-3": {
+                    "summary": "body harus JSON yang valid",
+                    "value": {
+                      "error": "body harus JSON yang valid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Email dan password tidak cocok. Email yang tidak punya akun dibalas sama.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "email-1": {
+                    "summary": "email atau password salah",
+                    "value": {
+                      "error": "email atau password salah"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Lima kali gagal untuk email yang sama.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "terlalu-1": {
+                    "summary": "terlalu banyak percobaan, coba lagi dalam 15 menit",
+                    "value": {
+                      "error": "terlalu banyak percobaan, coba lagi dalam 15 menit"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/store/auth/logout": {
+      "post": {
+        "tags": [
+          "Akun pembeli"
+        ],
+        "operationId": "logoutAccount",
+        "summary": "Logout pembeli",
+        "description": "Mematikan semua token pembeli ini, jadi berlaku untuk semua perangkatnya.",
+        "security": [
+          {
+            "tokenPembeli": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Token tidak berlaku lagi, tanpa isi."
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedStore"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/store/me": {
+      "get": {
+        "tags": [
+          "Akun pembeli"
+        ],
+        "operationId": "getAccount",
+        "summary": "Profil pembeli yang login",
+        "description": "Dipakai UI toko saat dibuka, untuk memutuskan tampil tombol Masuk atau nama pembeli.",
+        "security": [
+          {
+            "tokenPembeli": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Account"
+                },
+                "example": {
+                  "id": 1,
+                  "name": "Siti Nurhaliza",
+                  "email": "siti@mail.com",
+                  "phone": "081234567801",
+                  "address": "Jl. Merdeka No. 10, Bandung",
+                  "created_at": "2026-12-04T03:12:45.120391Z",
+                  "updated_at": "2026-12-04T03:12:45.120391Z"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedStore"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Akun pembeli"
+        ],
+        "operationId": "updateAccount",
+        "summary": "Mengubah profil dan alamat",
+        "description": "Kirim **semua** field. Telepon dan alamat yang tidak dikirim berubah menjadi kosong.\n\nEmail tidak bisa diubah dari sini karena dipakai untuk login. Kalau `email` ikut dikirim, isinya diabaikan.",
+        "security": [
+          {
+            "tokenPembeli": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileInput"
+              },
+              "example": {
+                "name": "Siti Nurhaliza",
+                "phone": "081234567801",
+                "address": "Jl. Dago No. 25, Bandung"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Data terbaru.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Account"
+                },
+                "example": {
+                  "id": 1,
+                  "name": "Siti Nurhaliza",
+                  "email": "siti@mail.com",
+                  "phone": "081234567801",
+                  "address": "Jl. Dago No. 25, Bandung",
+                  "created_at": "2026-12-04T03:12:45.120391Z",
+                  "updated_at": "2026-12-29T06:40:02.518204Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Isian ditolak. Hanya kesalahan pertama yang dikirim.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "name-1": {
+                    "summary": "name wajib diisi",
+                    "value": {
+                      "error": "name wajib diisi"
+                    }
+                  },
+                  "name-2": {
+                    "summary": "name maksimal 100 karakter",
+                    "value": {
+                      "error": "name maksimal 100 karakter"
+                    }
+                  },
+                  "phone-3": {
+                    "summary": "phone harus 8 sampai 15 angka",
+                    "value": {
+                      "error": "phone harus 8 sampai 15 angka"
+                    }
+                  },
+                  "address-4": {
+                    "summary": "address maksimal 500 karakter",
+                    "value": {
+                      "error": "address maksimal 500 karakter"
+                    }
+                  },
+                  "body-5": {
+                    "summary": "body harus JSON yang valid",
+                    "value": {
+                      "error": "body harus JSON yang valid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedStore"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/store/me/password": {
+      "put": {
+        "tags": [
+          "Akun pembeli"
+        ],
+        "operationId": "changeAccountPassword",
+        "summary": "Mengganti password pembeli",
+        "description": "Semua token lama langsung tidak berlaku, termasuk di perangkat lain. Balasannya berisi token baru untuk perangkat ini.",
+        "security": [
+          {
+            "tokenPembeli": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordInput"
+              },
+              "example": {
+                "current_password": "rahasia123",
+                "new_password": "password-baru"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Password diganti. Simpan token barunya.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountResult"
+                },
+                "example": {
+                  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOjEsInZlciI6MCwiaWF0IjoxNzk4NTQyNjg3LCJleHAiOjE3OTg1NzE0ODcsImF1ZCI6InN0b3JlIn0.contoh-tanda-tangan",
+                  "expires_at": "2026-12-29T11:11:27Z",
+                  "customer": {
+                    "id": 1,
+                    "name": "Siti Nurhaliza",
+                    "email": "siti@mail.com",
+                    "phone": "081234567801",
+                    "address": "Jl. Merdeka No. 10, Bandung",
+                    "created_at": "2026-12-04T03:12:45.120391Z",
+                    "updated_at": "2026-12-04T03:12:45.120391Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Isian ditolak.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "current_password-1": {
+                    "summary": "current_password wajib diisi",
+                    "value": {
+                      "error": "current_password wajib diisi"
+                    }
+                  },
+                  "new_password-2": {
+                    "summary": "new_password wajib diisi",
+                    "value": {
+                      "error": "new_password wajib diisi"
+                    }
+                  },
+                  "new_password-3": {
+                    "summary": "new_password minimal 8 karakter",
+                    "value": {
+                      "error": "new_password minimal 8 karakter"
+                    }
+                  },
+                  "new_password-4": {
+                    "summary": "new_password maksimal 72 karakter",
+                    "value": {
+                      "error": "new_password maksimal 72 karakter"
+                    }
+                  },
+                  "body-5": {
+                    "summary": "body harus JSON yang valid",
+                    "value": {
+                      "error": "body harus JSON yang valid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedStore"
+          },
+          "403": {
+            "description": "Password sekarang tidak cocok.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "password-1": {
+                    "summary": "password sekarang salah",
+                    "value": {
+                      "error": "password sekarang salah"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Lima kali salah. Hitungannya digabung dengan login yang gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "terlalu-1": {
+                    "summary": "terlalu banyak percobaan, coba lagi dalam 15 menit",
+                    "value": {
+                      "error": "terlalu banyak percobaan, coba lagi dalam 15 menit"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
     "/reset": {
       "get": {
         "tags": [
@@ -3198,7 +3810,13 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "JWT",
-        "description": "Token dari `POST /auth/login`. Terisi otomatis setelah login di halaman ini."
+        "description": "Token staf dari `POST /auth/login`. Terisi otomatis setelah login di halaman ini."
+      },
+      "tokenPembeli": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Token pembeli dari `POST /store/auth/login` atau `POST /store/auth/register`. Terisi otomatis setelah login di halaman ini."
       }
     },
     "parameters": {
@@ -3290,6 +3908,30 @@
                 "summary": "internal server error",
                 "value": {
                   "error": "internal server error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "UnauthorizedStore": {
+        "description": "Belum login sebagai pembeli, atau tokennya salah, kedaluwarsa, atau sudah logout. Token staf juga ditolak.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "belum-1": {
+                "summary": "belum login",
+                "value": {
+                  "error": "belum login"
+                }
+              },
+              "token-2": {
+                "summary": "token tidak valid atau sudah kedaluwarsa",
+                "value": {
+                  "error": "token tidak valid atau sudah kedaluwarsa"
                 }
               }
             }
@@ -3538,6 +4180,7 @@
           "email",
           "phone",
           "address",
+          "has_account",
           "created_at",
           "updated_at"
         ],
@@ -3559,6 +4202,11 @@
           },
           "address": {
             "type": "string"
+          },
+          "has_account": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "`true` bila pembeli ini mendaftar sendiri dan bisa login di toko."
           },
           "created_at": {
             "type": "string",
@@ -3584,7 +4232,7 @@
           "email": {
             "type": "string",
             "default": "",
-            "description": "Opsional. Kalau diisi, harus ada @ di tengah."
+            "description": "Opsional, kecuali customer-nya punya akun. Kalau diisi, harus ada @ di tengah."
           },
           "phone": {
             "type": "string",
@@ -4031,6 +4679,154 @@
           },
           "meta": {
             "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Account": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "email",
+          "phone",
+          "address",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "readOnly": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AccountRegister": {
+        "type": "object",
+        "required": [
+          "name",
+          "email",
+          "password"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Wajib, paling panjang 100 karakter."
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254,
+            "description": "Dipakai untuk login. Huruf besar diubah menjadi huruf kecil."
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 8,
+            "maxLength": 72,
+            "description": "8 sampai 72 karakter."
+          },
+          "phone": {
+            "type": "string",
+            "default": "",
+            "description": "Opsional, 8 sampai 15 angka. Boleh diawali + dan memakai spasi atau tanda hubung."
+          },
+          "address": {
+            "type": "string",
+            "default": "",
+            "maxLength": 500,
+            "description": "Opsional. Alamat pengiriman, paling panjang 500 karakter."
+          }
+        }
+      },
+      "ProfileInput": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Wajib, paling panjang 100 karakter."
+          },
+          "phone": {
+            "type": "string",
+            "default": "",
+            "description": "Opsional, 8 sampai 15 angka. Boleh diawali + dan memakai spasi atau tanda hubung."
+          },
+          "address": {
+            "type": "string",
+            "default": "",
+            "maxLength": 500,
+            "description": "Opsional. Alamat pengiriman, paling panjang 500 karakter."
+          }
+        }
+      },
+      "PasswordInput": {
+        "type": "object",
+        "required": [
+          "current_password",
+          "new_password"
+        ],
+        "properties": {
+          "current_password": {
+            "type": "string",
+            "format": "password",
+            "description": "Password yang berlaku sekarang."
+          },
+          "new_password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 8,
+            "maxLength": 72,
+            "description": "8 sampai 72 karakter."
+          }
+        }
+      },
+      "AccountResult": {
+        "type": "object",
+        "required": [
+          "token",
+          "expires_at",
+          "customer"
+        ],
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "JWT pembeli. Kirim di `/store/me`: `Authorization: Bearer <token>`."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "8 jam setelah login."
+          },
+          "customer": {
+            "$ref": "#/components/schemas/Account"
           }
         }
       }

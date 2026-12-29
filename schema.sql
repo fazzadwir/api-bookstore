@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS books (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- customers = pembeli. Tidak login, kontak boleh kosong.
+-- customers = pembeli, dicatat staf atau mendaftar sendiri. Kontak boleh kosong.
 CREATE TABLE IF NOT EXISTS customers (
     id         BIGSERIAL PRIMARY KEY,
     name       TEXT        NOT NULL,
@@ -70,3 +70,12 @@ ALTER TABLE books ADD COLUMN IF NOT EXISTS cover          TEXT    NOT NULL DEFAU
 
 -- ISBN tidak boleh kembar, tetapi boleh kosong di banyak buku.
 CREATE UNIQUE INDEX IF NOT EXISTS books_isbn_unique ON books (isbn) WHERE isbn <> '';
+
+-- Akun pembeli. password_hash kosong berarti customer itu dicatat staf dan belum punya akun.
+-- Yang punya akun wajib punya email, karena email dipakai untuk login.
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS password_hash TEXT    NOT NULL DEFAULT ''
+    CHECK (password_hash = '' OR email <> '');
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0;
+
+-- Satu email hanya untuk satu akun. Customer yang dicatat staf boleh punya email yang sama.
+CREATE UNIQUE INDEX IF NOT EXISTS customers_account_email ON customers (lower(email)) WHERE password_hash <> '';

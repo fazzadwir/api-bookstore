@@ -62,6 +62,9 @@ func tokenUser(ctx context.Context, db *pgxpool.Pool, secret []byte, token strin
 	if err != nil {
 		return User{}, err
 	}
+	if c.Audience != "" { // token pembeli
+		return User{}, errToken
+	}
 	u, err := scanUser(db.QueryRow(ctx,
 		"SELECT "+userColumns+" FROM users WHERE id = $1 AND token_version = $2 AND status = 'active'",
 		c.UserID, c.Version))
@@ -75,17 +78,19 @@ func tokenUser(ctx context.Context, db *pgxpool.Pool, secret []byte, token strin
 // kecuali sengaja ditambahkan di sini.
 func isPublic(path string) bool {
 	switch path {
-	case "/health", "/docs", "/swagger", "/auth/register", "/auth/login":
+	case "/health", "/docs", "/swagger", "/auth/register", "/auth/login",
+		"/store/books", "/store/categories", "/store/auth/register", "/store/auth/login":
 		return true
 	}
 	return strings.HasPrefix(path, "/swagger/") || // halaman dokumentasi
 		strings.HasPrefix(path, "/covers/") || // <img> tidak bisa mengirim token
-		strings.HasPrefix(path, "/store/") // etalase untuk pembeli (store.go)
+		strings.HasPrefix(path, "/store/books/") // etalase untuk pembeli (store.go)
 }
 
 // checkToken berjalan sebelum semua route, dan menjadi satu-satunya penjaga API:
 //   - endpoint di isPublic: diteruskan, token tidak dibaca
 //   - tanpa token atau token salah: 401
+//   - /store/ selain itu: hanya token pembeli (store_auth.go), dan token staf ditolak
 //   - staff hanya boleh membaca, sedangkan mengubah data (POST, PUT, DELETE) hanya admin
 func checkToken(db *pgxpool.Pool, secret []byte, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -99,7 +104,23 @@ func checkToken(db *pgxpool.Pool, secret []byte, next http.Handler) http.Handler
 			writeError(w, http.StatusUnauthorized, "belum login")
 			return
 		}
-		u, err := tokenUser(r.Context(), db, secret, strings.TrimSpace(token))
+		token = strings.TrimSpace(token)
+
+		if strings.HasPrefix(r.URL.Path, "/store/") {
+			a, err := tokenAccount(r.Context(), db, secret, token)
+			if errors.Is(err, errToken) {
+				writeError(w, http.StatusUnauthorized, err.Error())
+				return
+			}
+			if err != nil {
+				serverError(w, err)
+				return
+			}
+			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), accountKey{}, a)))
+			return
+		}
+
+		u, err := tokenUser(r.Context(), db, secret, token)
 		if errors.Is(err, errToken) {
 			writeError(w, http.StatusUnauthorized, err.Error())
 			return
@@ -167,15 +188,40 @@ func (l *loginLimiter) reset(email string) {
 	delete(l.fails, email)
 }
 
-func registerAuthRoutes(mux *http.ServeMux, db *pgxpool.Pool, secret []byte) {
-	limiter := &loginLimiter{fails: map[string][]time.Time{}}
+// readLogin membaca email dan password dari body, lalu menolak email yang sedang dikunci.
+// Dipakai login staf dan login pembeli. ok = false berarti error-nya sudah dikirim.
+func readLogin(w http.ResponseWriter, r *http.Request, limiter *loginLimiter) (in LoginInput, ok bool) {
+	if err := decodeJSON(w, r, &in); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return in, false
+	}
+	in.Email = strings.ToLower(strings.TrimSpace(cleanText(in.Email)))
+	switch {
+	case in.Email == "":
+		writeError(w, http.StatusBadRequest, "email wajib diisi")
+	case in.Password == "":
+		writeError(w, http.StatusBadRequest, "password wajib diisi")
+	case limiter.locked(in.Email):
+		writeError(w, http.StatusTooManyRequests, "terlalu banyak percobaan, coba lagi dalam 15 menit")
+	default:
+		return in, true
+	}
+	return in, false
+}
 
-	// Dipakai saat email tidak terdaftar, supaya lama prosesnya sama dengan password salah.
-	// Tanpa ini, penyerang bisa menebak email yang terdaftar dari kecepatan respons.
-	dummyHash, err := bcrypt.GenerateFromPassword([]byte("bukan password siapa pun"), bcrypt.DefaultCost)
+// dummyHash dipakai saat email tidak terdaftar, supaya lama prosesnya sama dengan password salah.
+// Tanpa ini, penyerang bisa menebak email yang terdaftar dari kecepatan respons.
+var dummyHash = sync.OnceValue(func() string {
+	hash, err := bcrypt.GenerateFromPassword([]byte("bukan password siapa pun"), bcrypt.DefaultCost)
 	if err != nil {
 		panic(err) // hanya terjadi bila sumber angka acak sistem rusak
 	}
+	return string(hash)
+})
+
+func registerAuthRoutes(mux *http.ServeMux, db *pgxpool.Pool, secret []byte) {
+	limiter := &loginLimiter{fails: map[string][]time.Time{}}
+	dummyHash() // disiapkan sekarang, supaya login pertama tidak lebih lambat
 
 	// POST /auth/register
 	mux.HandleFunc("POST /auth/register", func(w http.ResponseWriter, r *http.Request) {
@@ -225,30 +271,16 @@ func registerAuthRoutes(mux *http.ServeMux, db *pgxpool.Pool, secret []byte) {
 
 	// POST /auth/login
 	mux.HandleFunc("POST /auth/login", func(w http.ResponseWriter, r *http.Request) {
-		var in LoginInput
-		if err := decodeJSON(w, r, &in); err != nil {
-			writeError(w, http.StatusBadRequest, err.Error())
-			return
-		}
-		email := strings.ToLower(strings.TrimSpace(in.Email))
-		if email == "" {
-			writeError(w, http.StatusBadRequest, "email wajib diisi")
-			return
-		}
-		if in.Password == "" {
-			writeError(w, http.StatusBadRequest, "password wajib diisi")
-			return
-		}
-		if limiter.locked(email) {
-			writeError(w, http.StatusTooManyRequests, "terlalu banyak percobaan, coba lagi dalam 15 menit")
+		in, ok := readLogin(w, r, limiter)
+		if !ok {
 			return
 		}
 
 		var id int64
 		var version int
-		hash := string(dummyHash)
+		hash := dummyHash()
 		err := db.QueryRow(r.Context(),
-			"SELECT id, token_version, password_hash FROM users WHERE email = $1", email).Scan(&id, &version, &hash)
+			"SELECT id, token_version, password_hash FROM users WHERE email = $1", in.Email).Scan(&id, &version, &hash)
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			serverError(w, err)
 			return
@@ -256,11 +288,11 @@ func registerAuthRoutes(mux *http.ServeMux, db *pgxpool.Pool, secret []byte) {
 		// Email salah dan password salah sengaja dibalas sama persis.
 		wrong := bcrypt.CompareHashAndPassword([]byte(hash), []byte(in.Password)) != nil
 		if err != nil || wrong {
-			limiter.fail(email)
+			limiter.fail(in.Email)
 			writeError(w, http.StatusUnauthorized, "email atau password salah")
 			return
 		}
-		limiter.reset(email)
+		limiter.reset(in.Email)
 
 		u, err := scanUser(db.QueryRow(r.Context(), "SELECT "+userColumns+" FROM users WHERE id = $1", id))
 		if err != nil {

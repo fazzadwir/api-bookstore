@@ -185,6 +185,8 @@ Semua orang masuk dengan akun staf masing-masing, lewat `/auth/login`. Tidak ada
 
 Password tidak dicatat di repo.
 
+Pembeli punya akun terpisah di tabel `customers`, lewat `/store/auth/login`. Akun itu tidak bisa membuka back office.
+
 ## Perintah berguna di VPS
 
 ```sh

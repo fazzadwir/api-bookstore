@@ -8,10 +8,10 @@ Tujuan: backend siap dipakai toko online untuk pembeli, tanpa merusak back offic
 |---|---|---|
 | 1. Katalog lengkap (backend selesai) | data buku lengkap, kategori, cover, cari dan filter | buku tampil seperti di toko sungguhan |
 | 2. Etalase publik (backend selesai) | endpoint baca buku tanpa login, khusus pembeli | halaman depan toko bisa dibuat |
-| 3. Akun pembeli | daftar, login, profil, alamat | pembeli punya akun sendiri |
+| 3. Akun pembeli (backend selesai) | daftar, login, profil, alamat | pembeli punya akun sendiri |
 | 4. Pesanan | pesan buku, stok berkurang, status pesanan | alur belanja dari awal sampai selesai |
 
-Tahap 1 dirinci di `openspec/changes/katalog-buku-lengkap/`, tahap 2 di `openspec/changes/etalase-publik/`. Akun server (basic auth) dihapus lewat `openspec/changes/login-wajib/`. Tahap 3 dan 4 dirinci satu per satu saat tahap sebelumnya selesai.
+Tahap 1 dirinci di `openspec/changes/katalog-buku-lengkap/`, tahap 2 di `openspec/changes/etalase-publik/`. Akun server (basic auth) dihapus lewat `openspec/changes/login-wajib/`. Tahap 3 dirinci di `openspec/changes/akun-pembeli/`. Tahap 4 dirinci setelah tahap 3 selesai.
 
 ## Tahap 1. Katalog lengkap
 
@@ -29,9 +29,10 @@ Tahap 1 dirinci di `openspec/changes/katalog-buku-lengkap/`, tahap 2 di `openspe
 
 ## Tahap 3. Akun pembeli
 
-- `POST /store/auth/register`, `POST /store/auth/login`, `GET /store/me`, `PUT /store/me`.
+- `POST /store/auth/register`, `POST /store/auth/login`, `POST /store/auth/logout`, `GET /store/me`, `PUT /store/me`, `PUT /store/me/password`.
 - Akun disimpan di tabel `customers`, terpisah dari `users` milik staf. Token pembeli tidak bisa dipakai di endpoint back office, dan sebaliknya.
 - Email pelanggan yang sudah dicatat staf tidak bisa langsung diambil alih lewat pendaftaran. Pendaftarannya dibalas 409.
+- Belum ada: verifikasi email, lupa password, dan mengubah email sendiri. Ketiganya butuh layanan pengirim email.
 
 ## Tahap 4. Pesanan
 

@@ -21,10 +21,15 @@ import (
 // Claims adalah isi token. Role sengaja tidak ditaruh di sini: role dibaca dari database di setiap
 // request, jadi perubahan role langsung berlaku.
 type Claims struct {
-	UserID   int64 `json:"uid"`
-	Version  int   `json:"ver"` // harus sama dengan users.token_version
+	UserID   int64 `json:"uid"` // users.id, atau customers.id untuk token pembeli
+	Version  int   `json:"ver"` // harus sama dengan token_version di database
 	IssuedAt int64 `json:"iat"` // detik Unix
 	Expires  int64 `json:"exp"`
+
+	// Audience membedakan token staf (kosong) dari token pembeli ("store"). Keduanya
+	// ditandatangani dengan kunci yang sama, jadi tanpa ini token pembeli dengan uid 1 akan
+	// diterima sebagai staf dengan id 1.
+	Audience string `json:"aud,omitempty"`
 }
 
 var errToken = errors.New("token tidak valid atau sudah kedaluwarsa")

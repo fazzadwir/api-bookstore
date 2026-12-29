@@ -45,11 +45,20 @@ func (in *UserInput) validate(passwordRequired bool) error {
 		return errors.New("email tidak valid")
 	case in.Role != "admin" && in.Role != "staff":
 		return errors.New("role harus admin atau staff")
-	case passwordRequired && in.Password == "":
+	case !passwordRequired && in.Password == "":
+		return nil
+	}
+	return validatePassword(in.Password)
+}
+
+// validatePassword dipakai untuk password staf dan password pembeli.
+func validatePassword(password string) error {
+	switch {
+	case password == "":
 		return errors.New("password wajib diisi")
-	case in.Password != "" && len(in.Password) < 8:
+	case len(password) < 8:
 		return errors.New("password minimal 8 karakter")
-	case len(in.Password) > 72: // batas maksimum bcrypt
+	case len(password) > 72: // batas maksimum bcrypt
 		return errors.New("password maksimal 72 karakter")
 	}
 	return nil
