@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Bookstore API",
-    "version": "1.5.0",
-    "description": "API untuk mengelola toko buku: back office untuk staf, dan etalase beserta akun untuk pembeli.\n\n- Klik endpoint, lalu **Try it out** dan **Execute**. Request-nya benar-benar mengubah database.\n- Error dari endpoint selalu berbentuk `{\"error\": \"pesan\"}`. Alamat yang salah (404) dan metode yang salah (405) dibalas teks biasa.\n- Isi request paling besar 1 MB, dan cover paling besar 2 MB.\n- **Login dulu:** panggil `POST /auth/login`, dan tokennya otomatis terpasang di **Authorize**. Tanpa token, endpoint back office dibalas 401. Staff hanya boleh membaca, sedangkan admin boleh mengubah data.\n- **Akun contoh:** di laptop, `andi@toko.id` (admin) dan `budi@toko.id` (staff) memakai password `rahasia123`. Di server password-nya berbeda, tanyakan ke pemilik server.\n- **Akun pembeli terpisah:** login lewat `POST /store/auth/login`, lalu tokennya hanya berlaku di `/store/me` dan sekitarnya. Token staf ditolak di sana, dan token pembeli ditolak di back office. Akun contoh: `siti@mail.com`, password-nya sama dengan akun contoh staf.\n- **Terbuka tanpa login:** buku dan kategori di `/store`, gambar cover, daftar, dan login.\n- Pesanan belum ada di API, jadi belum tercantum di sini."
+    "version": "1.6.0",
+    "description": "API untuk mengelola toko buku: back office untuk staf, dan etalase beserta akun untuk pembeli.\n\n- Klik endpoint, lalu **Try it out** dan **Execute**. Request-nya benar-benar mengubah database.\n- Error dari endpoint selalu berbentuk `{\"error\": \"pesan\"}`. Alamat yang salah (404) dan metode yang salah (405) dibalas teks biasa.\n- Isi request paling besar 1 MB, dan cover paling besar 2 MB.\n- **Login dulu:** panggil `POST /auth/login`, dan tokennya otomatis terpasang di **Authorize**. Tanpa token, endpoint back office dibalas 401. Staff hanya boleh membaca, sedangkan admin boleh mengubah data.\n- **Akun contoh:** di laptop, `andi@toko.id` (admin) dan `budi@toko.id` (staff) memakai password `rahasia123`. Di server password-nya berbeda, tanyakan ke pemilik server.\n- **Akun pembeli terpisah:** login lewat `POST /store/auth/login`, lalu tokennya hanya berlaku di `/store/me` dan sekitarnya. Token staf ditolak di sana, dan token pembeli ditolak di back office. Akun contoh: `siti@mail.com`, password-nya sama dengan akun contoh staf.\n- **Terbuka tanpa login:** buku dan kategori di `/store`, gambar cover, daftar, dan login.\n- **Pesanan:** pembeli memesan lewat `POST /store/orders`, lalu admin memprosesnya lewat `PUT /orders/{id}/status`. Pembayarannya disimulasikan: `diproses` berarti uangnya sudah diterima."
   },
   "servers": [
     {
@@ -33,6 +33,10 @@
       "description": "Kategori buku"
     },
     {
+      "name": "Orders",
+      "description": "Pesanan pembeli, diproses oleh admin"
+    },
+    {
       "name": "Customers",
       "description": "Data pembeli"
     },
@@ -47,6 +51,10 @@
     {
       "name": "Akun pembeli",
       "description": "Daftar, login, profil, dan alamat. Memakai token pembeli, bukan token staf"
+    },
+    {
+      "name": "Pesanan pembeli",
+      "description": "Memesan, melihat, dan membatalkan. Memakai token pembeli"
     },
     {
       "name": "Data latihan",
@@ -748,6 +756,24 @@
                     "summary": "book not found",
                     "value": {
                       "error": "book not found"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Buku ini ada di pesanan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "buku-1": {
+                    "summary": "buku pernah dipesan, ubah statusnya menjadi draft",
+                    "value": {
+                      "error": "buku pernah dipesan, ubah statusnya menjadi draft"
                     }
                   }
                 }
@@ -1495,6 +1521,380 @@
         }
       }
     },
+    "/orders": {
+      "get": {
+        "tags": [
+          "Orders"
+        ],
+        "operationId": "listOrder",
+        "summary": "Mengambil semua pesanan",
+        "description": "Pesanan semua pembeli, dari yang terbaru, lengkap dengan isinya.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Nama penerima, atau nama dan email pembeli.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Hanya pesanan dengan status ini.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "menunggu_pembayaran",
+                "diproses",
+                "dikirim",
+                "selesai",
+                "dibatalkan"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderList"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "id": 6,
+                      "status": "menunggu_pembayaran",
+                      "items": [
+                        {
+                          "book_id": 17,
+                          "title": "Atomic Habits",
+                          "author": "James Clear",
+                          "price": 118000,
+                          "quantity": 1,
+                          "cover_url": "/covers/atomic-habits.png"
+                        }
+                      ],
+                      "total": 118000,
+                      "name": "Siti Nurhaliza",
+                      "phone": "081234567801",
+                      "address": "Jl. Merdeka No. 10, Bandung",
+                      "customer": {
+                        "id": 1,
+                        "name": "Siti Nurhaliza",
+                        "email": "siti@mail.com"
+                      },
+                      "created_at": "2026-12-29T05:12:45.120391Z",
+                      "updated_at": "2026-12-29T05:42:45.120391Z"
+                    }
+                  ],
+                  "meta": {
+                    "page": 1,
+                    "limit": 1,
+                    "total": 6
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parameter query tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "page-1": {
+                    "summary": "page harus bilangan bulat >= 1",
+                    "value": {
+                      "error": "page harus bilangan bulat >= 1"
+                    }
+                  },
+                  "limit-2": {
+                    "summary": "limit harus bilangan bulat >= 1",
+                    "value": {
+                      "error": "limit harus bilangan bulat >= 1"
+                    }
+                  },
+                  "status-3": {
+                    "summary": "status harus menunggu_pembayaran, diproses, dikirim, selesai, atau dibatalkan",
+                    "value": {
+                      "error": "status harus menunggu_pembayaran, diproses, dikirim, selesai, atau dibatalkan"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/orders/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Orders"
+        ],
+        "operationId": "getOrder",
+        "summary": "Mengambil satu pesanan",
+        "description": "Detail pesanan, termasuk siapa yang memesan dan ke mana dikirim.",
+        "responses": {
+          "200": {
+            "description": "Berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                },
+                "example": {
+                  "id": 1,
+                  "status": "selesai",
+                  "items": [
+                    {
+                      "book_id": 1,
+                      "title": "Laskar Pelangi",
+                      "author": "Andrea Hirata",
+                      "price": 85000,
+                      "quantity": 1,
+                      "cover_url": "/covers/laskar-pelangi.png"
+                    },
+                    {
+                      "book_id": 2,
+                      "title": "Sang Pemimpi",
+                      "author": "Andrea Hirata",
+                      "price": 79000,
+                      "quantity": 1,
+                      "cover_url": "/covers/sang-pemimpi.png"
+                    }
+                  ],
+                  "total": 164000,
+                  "name": "Siti Nurhaliza",
+                  "phone": "081234567801",
+                  "address": "Jl. Merdeka No. 10, Bandung",
+                  "customer": {
+                    "id": 1,
+                    "name": "Siti Nurhaliza",
+                    "email": "siti@mail.com"
+                  },
+                  "created_at": "2026-12-29T05:12:45.120391Z",
+                  "updated_at": "2026-12-29T05:42:45.120391Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`id` tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "id-1": {
+                    "summary": "id harus bilangan bulat positif",
+                    "value": {
+                      "error": "id harus bilangan bulat positif"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Pesanan tidak ada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "order-1": {
+                    "summary": "order not found",
+                    "value": {
+                      "error": "order not found"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/orders/{id}/status": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "Nomor data, bilangan bulat positif.",
+          "schema": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "example": 6
+        }
+      ],
+      "put": {
+        "tags": [
+          "Orders"
+        ],
+        "operationId": "updateOrderStatus",
+        "summary": "Mengubah status pesanan",
+        "description": "Alurnya: `menunggu_pembayaran` → `diproses` → `dikirim` → `selesai`. `dibatalkan` hanya bisa sebelum dikirim.\n\nMengubah ke `diproses` berarti pembayarannya sudah diterima. Mengubah ke `dibatalkan` mengembalikan stok bukunya.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderStatusInput"
+              },
+              "example": {
+                "status": "diproses"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Status terbaru.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                },
+                "example": {
+                  "id": 6,
+                  "status": "diproses",
+                  "items": [
+                    {
+                      "book_id": 17,
+                      "title": "Atomic Habits",
+                      "author": "James Clear",
+                      "price": 118000,
+                      "quantity": 1,
+                      "cover_url": "/covers/atomic-habits.png"
+                    }
+                  ],
+                  "total": 118000,
+                  "name": "Siti Nurhaliza",
+                  "phone": "081234567801",
+                  "address": "Jl. Merdeka No. 10, Bandung",
+                  "customer": {
+                    "id": 1,
+                    "name": "Siti Nurhaliza",
+                    "email": "siti@mail.com"
+                  },
+                  "created_at": "2026-12-29T05:12:45.120391Z",
+                  "updated_at": "2026-12-29T05:42:45.120391Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`id` atau status tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "id-1": {
+                    "summary": "id harus bilangan bulat positif",
+                    "value": {
+                      "error": "id harus bilangan bulat positif"
+                    }
+                  },
+                  "status-2": {
+                    "summary": "status harus menunggu_pembayaran, diproses, dikirim, selesai, atau dibatalkan",
+                    "value": {
+                      "error": "status harus menunggu_pembayaran, diproses, dikirim, selesai, atau dibatalkan"
+                    }
+                  },
+                  "body-3": {
+                    "summary": "body harus JSON yang valid",
+                    "value": {
+                      "error": "body harus JSON yang valid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Pesanan tidak ada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "order-1": {
+                    "summary": "order not found",
+                    "value": {
+                      "error": "order not found"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Perubahan status itu tidak boleh.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "status-1": {
+                    "summary": "status menunggu_pembayaran tidak bisa diubah menjadi dikirim",
+                    "value": {
+                      "error": "status menunggu_pembayaran tidak bisa diubah menjadi dikirim"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
     "/customers": {
       "get": {
         "tags": [
@@ -1917,6 +2317,24 @@
                     "summary": "customer not found",
                     "value": {
                       "error": "customer not found"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Customer ini punya pesanan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "customer-1": {
+                    "summary": "customer punya pesanan, jadi tidak bisa dihapus",
+                    "value": {
+                      "error": "customer punya pesanan, jadi tidak bisa dihapus"
                     }
                   }
                 }
@@ -3726,6 +4144,520 @@
         }
       }
     },
+    "/store/orders": {
+      "get": {
+        "tags": [
+          "Pesanan pembeli"
+        ],
+        "operationId": "listStoreOrder",
+        "summary": "Mengambil pesanan sendiri",
+        "description": "Riwayat pesanan pembeli yang login, dari yang terbaru.",
+        "security": [
+          {
+            "tokenPembeli": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreOrderList"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "id": 6,
+                      "status": "menunggu_pembayaran",
+                      "items": [
+                        {
+                          "book_id": 17,
+                          "title": "Atomic Habits",
+                          "author": "James Clear",
+                          "price": 118000,
+                          "quantity": 1,
+                          "cover_url": "/covers/atomic-habits.png"
+                        }
+                      ],
+                      "total": 118000,
+                      "name": "Siti Nurhaliza",
+                      "phone": "081234567801",
+                      "address": "Jl. Merdeka No. 10, Bandung",
+                      "created_at": "2026-12-29T05:12:45.120391Z",
+                      "updated_at": "2026-12-29T05:42:45.120391Z"
+                    }
+                  ],
+                  "meta": {
+                    "page": 1,
+                    "limit": 1,
+                    "total": 3
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parameter query tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "page-1": {
+                    "summary": "page harus bilangan bulat >= 1",
+                    "value": {
+                      "error": "page harus bilangan bulat >= 1"
+                    }
+                  },
+                  "limit-2": {
+                    "summary": "limit harus bilangan bulat >= 1",
+                    "value": {
+                      "error": "limit harus bilangan bulat >= 1"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedStore"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Pesanan pembeli"
+        ],
+        "operationId": "createStoreOrder",
+        "summary": "Memesan buku",
+        "description": "Kirim isi keranjang sekaligus. Keranjangnya sendiri disimpan di browser, bukan di server.\n\nHarga selalu diambil dari database. Stok langsung berkurang, dan kalau satu buku saja tidak cukup, seluruh pesanan ditolak.",
+        "security": [
+          {
+            "tokenPembeli": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderInput"
+              },
+              "example": {
+                "items": [
+                  {
+                    "book_id": 1,
+                    "quantity": 2
+                  },
+                  {
+                    "book_id": 14,
+                    "quantity": 1
+                  }
+                ],
+                "total": 268000
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Pesanan dibuat, menunggu pembayaran.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreOrder"
+                },
+                "example": {
+                  "id": 7,
+                  "status": "menunggu_pembayaran",
+                  "items": [
+                    {
+                      "book_id": 1,
+                      "title": "Laskar Pelangi",
+                      "author": "Andrea Hirata",
+                      "price": 85000,
+                      "quantity": 2,
+                      "cover_url": "/covers/laskar-pelangi.png"
+                    },
+                    {
+                      "book_id": 14,
+                      "title": "Hujan",
+                      "author": "Tere Liye",
+                      "price": 98000,
+                      "quantity": 1,
+                      "cover_url": "/covers/hujan.png"
+                    }
+                  ],
+                  "total": 268000,
+                  "name": "Siti Nurhaliza",
+                  "phone": "081234567801",
+                  "address": "Jl. Merdeka No. 10, Bandung",
+                  "created_at": "2026-12-29T05:12:45.120391Z",
+                  "updated_at": "2026-12-29T05:42:45.120391Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Isian ditolak. Hanya kesalahan pertama yang dikirim.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "items-1": {
+                    "summary": "items wajib diisi",
+                    "value": {
+                      "error": "items wajib diisi"
+                    }
+                  },
+                  "items-2": {
+                    "summary": "items maksimal 50 buku",
+                    "value": {
+                      "error": "items maksimal 50 buku"
+                    }
+                  },
+                  "book_id-3": {
+                    "summary": "book_id harus bilangan bulat positif",
+                    "value": {
+                      "error": "book_id harus bilangan bulat positif"
+                    }
+                  },
+                  "quantity-4": {
+                    "summary": "quantity harus 1 sampai 99",
+                    "value": {
+                      "error": "quantity harus 1 sampai 99"
+                    }
+                  },
+                  "book_id-5": {
+                    "summary": "book_id tidak boleh kembar, gabungkan quantity-nya",
+                    "value": {
+                      "error": "book_id tidak boleh kembar, gabungkan quantity-nya"
+                    }
+                  },
+                  "name-6": {
+                    "summary": "name maksimal 100 karakter",
+                    "value": {
+                      "error": "name maksimal 100 karakter"
+                    }
+                  },
+                  "phone-7": {
+                    "summary": "phone harus 8 sampai 15 angka",
+                    "value": {
+                      "error": "phone harus 8 sampai 15 angka"
+                    }
+                  },
+                  "address-8": {
+                    "summary": "address maksimal 500 karakter",
+                    "value": {
+                      "error": "address maksimal 500 karakter"
+                    }
+                  },
+                  "phone-9": {
+                    "summary": "phone wajib diisi untuk pengiriman",
+                    "value": {
+                      "error": "phone wajib diisi untuk pengiriman"
+                    }
+                  },
+                  "address-10": {
+                    "summary": "address wajib diisi untuk pengiriman",
+                    "value": {
+                      "error": "address wajib diisi untuk pengiriman"
+                    }
+                  },
+                  "body-11": {
+                    "summary": "body harus JSON yang valid",
+                    "value": {
+                      "error": "body harus JSON yang valid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedStore"
+          },
+          "409": {
+            "description": "Keranjang tidak bisa dipesan seperti sekarang. Muat ulang harga dan ketersediaannya.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "stok-1": {
+                    "summary": "stok Lelaki Harimau tidak cukup",
+                    "value": {
+                      "error": "stok Lelaki Harimau tidak cukup"
+                    }
+                  },
+                  "buku-2": {
+                    "summary": "buku dengan id 999 sudah tidak dijual",
+                    "value": {
+                      "error": "buku dengan id 999 sudah tidak dijual"
+                    }
+                  },
+                  "harga-3": {
+                    "summary": "harga berubah, periksa lagi keranjangnya",
+                    "value": {
+                      "error": "harga berubah, periksa lagi keranjangnya"
+                    }
+                  },
+                  "masih-4": {
+                    "summary": "masih ada 5 pesanan yang belum dibayar",
+                    "value": {
+                      "error": "masih ada 5 pesanan yang belum dibayar"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/store/orders/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "Nomor data, bilangan bulat positif.",
+          "schema": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "example": 6
+        }
+      ],
+      "get": {
+        "tags": [
+          "Pesanan pembeli"
+        ],
+        "operationId": "getStoreOrder",
+        "summary": "Mengambil satu pesanan sendiri",
+        "description": "Pesanan milik pembeli lain dibalas sama dengan pesanan yang tidak ada.",
+        "security": [
+          {
+            "tokenPembeli": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreOrder"
+                },
+                "example": {
+                  "id": 6,
+                  "status": "menunggu_pembayaran",
+                  "items": [
+                    {
+                      "book_id": 17,
+                      "title": "Atomic Habits",
+                      "author": "James Clear",
+                      "price": 118000,
+                      "quantity": 1,
+                      "cover_url": "/covers/atomic-habits.png"
+                    }
+                  ],
+                  "total": 118000,
+                  "name": "Siti Nurhaliza",
+                  "phone": "081234567801",
+                  "address": "Jl. Merdeka No. 10, Bandung",
+                  "created_at": "2026-12-29T05:12:45.120391Z",
+                  "updated_at": "2026-12-29T05:42:45.120391Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`id` tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "id-1": {
+                    "summary": "id harus bilangan bulat positif",
+                    "value": {
+                      "error": "id harus bilangan bulat positif"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedStore"
+          },
+          "404": {
+            "description": "Pesanan tidak ada, atau milik pembeli lain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "order-1": {
+                    "summary": "order not found",
+                    "value": {
+                      "error": "order not found"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/store/orders/{id}/cancel": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "Nomor data, bilangan bulat positif.",
+          "schema": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "example": 6
+        }
+      ],
+      "post": {
+        "tags": [
+          "Pesanan pembeli"
+        ],
+        "operationId": "cancelStoreOrder",
+        "summary": "Membatalkan pesanan",
+        "description": "Hanya selama masih `menunggu_pembayaran`. Stok bukunya dikembalikan. Setelah dibayar, pembatalan dilakukan oleh admin.",
+        "security": [
+          {
+            "tokenPembeli": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pesanan dibatalkan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreOrder"
+                },
+                "example": {
+                  "id": 6,
+                  "status": "dibatalkan",
+                  "items": [
+                    {
+                      "book_id": 17,
+                      "title": "Atomic Habits",
+                      "author": "James Clear",
+                      "price": 118000,
+                      "quantity": 1,
+                      "cover_url": "/covers/atomic-habits.png"
+                    }
+                  ],
+                  "total": 118000,
+                  "name": "Siti Nurhaliza",
+                  "phone": "081234567801",
+                  "address": "Jl. Merdeka No. 10, Bandung",
+                  "created_at": "2026-12-29T05:12:45.120391Z",
+                  "updated_at": "2026-12-29T05:42:45.120391Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`id` tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "id-1": {
+                    "summary": "id harus bilangan bulat positif",
+                    "value": {
+                      "error": "id harus bilangan bulat positif"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedStore"
+          },
+          "404": {
+            "description": "Pesanan tidak ada, atau milik pembeli lain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "order-1": {
+                    "summary": "order not found",
+                    "value": {
+                      "error": "order not found"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sudah dibayar, atau sudah dibatalkan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "pesanan-1": {
+                    "summary": "pesanan ini tidak bisa dibatalkan lagi",
+                    "value": {
+                      "error": "pesanan ini tidak bisa dibatalkan lagi"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
     "/reset": {
       "get": {
         "tags": [
@@ -4827,6 +5759,283 @@
           },
           "customer": {
             "$ref": "#/components/schemas/Account"
+          }
+        }
+      },
+      "OrderStatus": {
+        "type": "string",
+        "enum": [
+          "menunggu_pembayaran",
+          "diproses",
+          "dikirim",
+          "selesai",
+          "dibatalkan"
+        ],
+        "description": "`menunggu_pembayaran` → `diproses` → `dikirim` → `selesai`. `dibatalkan` hanya bisa sebelum dikirim."
+      },
+      "OrderItem": {
+        "type": "object",
+        "required": [
+          "book_id",
+          "title",
+          "author",
+          "price",
+          "quantity",
+          "cover_url"
+        ],
+        "properties": {
+          "book_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": "string",
+            "description": "Judul saat memesan."
+          },
+          "author": {
+            "type": "string"
+          },
+          "price": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Harga satuan saat memesan, dalam rupiah."
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "cover_url": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "StoreOrder": {
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "items",
+          "total",
+          "name",
+          "phone",
+          "address",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "status": {
+            "$ref": "#/components/schemas/OrderStatus"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderItem"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Jumlah `price` dikali `quantity`, dalam rupiah."
+          },
+          "name": {
+            "type": "string",
+            "description": "Penerima."
+          },
+          "phone": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string",
+            "description": "Alamat pengiriman saat memesan."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OrderCustomer": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "email"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          }
+        }
+      },
+      "Order": {
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "items",
+          "total",
+          "name",
+          "phone",
+          "address",
+          "customer",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "status": {
+            "$ref": "#/components/schemas/OrderStatus"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderItem"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Jumlah `price` dikali `quantity`, dalam rupiah."
+          },
+          "name": {
+            "type": "string",
+            "description": "Penerima."
+          },
+          "phone": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string",
+            "description": "Alamat pengiriman saat memesan."
+          },
+          "customer": {
+            "$ref": "#/components/schemas/OrderCustomer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OrderList": {
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Order"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "StoreOrderList": {
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoreOrder"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "OrderInput": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "description": "Setiap buku hanya sekali.",
+            "items": {
+              "type": "object",
+              "required": [
+                "book_id",
+                "quantity"
+              ],
+              "properties": {
+                "book_id": {
+                  "type": "integer",
+                  "format": "int64",
+                  "minimum": 1
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 99
+                }
+              }
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Opsional: total yang dilihat pembeli di keranjang. Kalau harganya sudah berubah, pesanan ditolak dengan 409."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Penerima. Kosong berarti nama di profil."
+          },
+          "phone": {
+            "type": "string",
+            "description": "Kosong berarti telepon di profil."
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Kosong berarti alamat di profil."
+          }
+        }
+      },
+      "OrderStatusInput": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/OrderStatus"
           }
         }
       }

@@ -9,9 +9,9 @@ Tujuan: backend siap dipakai toko online untuk pembeli, tanpa merusak back offic
 | 1. Katalog lengkap (backend selesai) | data buku lengkap, kategori, cover, cari dan filter | buku tampil seperti di toko sungguhan |
 | 2. Etalase publik (backend selesai) | endpoint baca buku tanpa login, khusus pembeli | halaman depan toko bisa dibuat |
 | 3. Akun pembeli (backend selesai) | daftar, login, profil, alamat | pembeli punya akun sendiri |
-| 4. Pesanan | pesan buku, stok berkurang, status pesanan | alur belanja dari awal sampai selesai |
+| 4. Pesanan (backend selesai) | pesan buku, stok berkurang, status pesanan | alur belanja dari awal sampai selesai |
 
-Tahap 1 dirinci di `openspec/changes/katalog-buku-lengkap/`, tahap 2 di `openspec/changes/etalase-publik/`. Akun server (basic auth) dihapus lewat `openspec/changes/login-wajib/`. Tahap 3 dirinci di `openspec/changes/akun-pembeli/`. Tahap 4 dirinci setelah tahap 3 selesai.
+Tahap 1 dirinci di `openspec/changes/katalog-buku-lengkap/`, tahap 2 di `openspec/changes/etalase-publik/`. Akun server (basic auth) dihapus lewat `openspec/changes/login-wajib/`. Tahap 3 dirinci di `openspec/changes/akun-pembeli/`. Tahap 4 dirinci di `openspec/changes/pesanan/`.
 
 ## Tahap 1. Katalog lengkap
 
@@ -36,11 +36,15 @@ Tahap 1 dirinci di `openspec/changes/katalog-buku-lengkap/`, tahap 2 di `openspe
 
 ## Tahap 4. Pesanan
 
+- Pembeli: `POST /store/orders`, `GET /store/orders`, `GET /store/orders/{id}`, `POST /store/orders/{id}/cancel`. Back office: `GET /orders`, `GET /orders/{id}`, `PUT /orders/{id}/status`.
+- Keranjang disimpan di browser. Server hanya menerima isinya saat memesan, dan harga selalu diambil dari database.
 - Tabel `orders` dan `order_items`. Harga dan judul disalin saat memesan, jadi perubahan harga tidak mengubah pesanan lama.
 - Stok dikurangi dalam satu transaksi, supaya dua pembeli tidak bisa membeli stok terakhir yang sama.
 - Status: `menunggu_pembayaran`, `diproses`, `dikirim`, `selesai`, `dibatalkan`. Batal mengembalikan stok.
 - Pembayaran disimulasikan: admin menandai lunas. Payment gateway di luar cakupan.
 - Buku yang pernah dipesan tidak bisa dihapus, hanya disembunyikan.
+- Satu pembeli paling banyak punya 5 pesanan yang belum dibayar, supaya stok tidak bisa ditahan tanpa batas.
+- Belum ada: ongkos kirim, nomor resi, dan pembatalan otomatis bila tidak dibayar.
 
 ## Syarat sebelum pembeli boleh masuk
 

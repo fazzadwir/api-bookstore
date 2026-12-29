@@ -23,14 +23,20 @@ const (
 // expectAs seperti expect, tetapi mengirim token login.
 func expectAs(t *testing.T, h http.Handler, token, method, path, body string, want int) string {
 	t.Helper()
+	code, resp := doAs(h, token, method, path, body)
+	if code != want {
+		t.Fatalf("%s %s: status = %d, want %d, body %s", method, path, code, want, resp)
+	}
+	return resp
+}
+
+// doAs mengirim request dengan token, lalu mengembalikan status dan body.
+func doAs(h http.Handler, token, method, path, body string) (int, string) {
 	req := httptest.NewRequest(method, path, strings.NewReader(body))
 	req.Header.Set("Authorization", "Bearer "+token)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
-	if rec.Code != want {
-		t.Fatalf("%s %s: status = %d, want %d, body %s", method, path, rec.Code, want, rec.Body)
-	}
-	return rec.Body.String()
+	return rec.Code, rec.Body.String()
 }
 
 // login mengembalikan token, dan gagal bila statusnya bukan 200.

@@ -79,3 +79,31 @@ ALTER TABLE customers ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DE
 
 -- Satu email hanya untuk satu akun. Customer yang dicatat staf boleh punya email yang sama.
 CREATE UNIQUE INDEX IF NOT EXISTS customers_account_email ON customers (lower(email)) WHERE password_hash <> '';
+
+-- orders = pesanan pembeli. name, phone, dan address adalah tujuan pengiriman yang disalin saat
+-- memesan, jadi mengubah profil tidak mengubah pesanan lama.
+CREATE TABLE IF NOT EXISTS orders (
+    id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    customer_id BIGINT      NOT NULL REFERENCES customers (id), -- customer yang punya pesanan tidak bisa dihapus
+    status      TEXT        NOT NULL DEFAULT 'menunggu_pembayaran'
+        CHECK (status IN ('menunggu_pembayaran', 'diproses', 'dikirim', 'selesai', 'dibatalkan')),
+    total       BIGINT      NOT NULL CHECK (total >= 0),
+    name        TEXT        NOT NULL,
+    phone       TEXT        NOT NULL,
+    address     TEXT        NOT NULL,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS orders_customer ON orders (customer_id);
+
+-- Judul, penulis, dan harga juga disalin, jadi perubahan harga tidak mengubah pesanan lama.
+CREATE TABLE IF NOT EXISTS order_items (
+    order_id BIGINT  NOT NULL REFERENCES orders (id) ON DELETE CASCADE,
+    book_id  BIGINT  NOT NULL REFERENCES books (id), -- buku yang pernah dipesan tidak bisa dihapus
+    title    TEXT    NOT NULL,
+    author   TEXT    NOT NULL,
+    price    BIGINT  NOT NULL CHECK (price >= 0),
+    quantity INTEGER NOT NULL CHECK (quantity > 0),
+    PRIMARY KEY (order_id, book_id)
+);
+CREATE INDEX IF NOT EXISTS order_items_book ON order_items (book_id);

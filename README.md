@@ -2,7 +2,7 @@
 
 REST API sederhana untuk toko buku, dibuat sebagai bahan belajar Go untuk intern.
 
-Berisi CRUD untuk empat resource, pendaftaran dan login staf, serta etalase dan akun untuk pembeli:
+Berisi CRUD untuk empat resource, pendaftaran dan login staf, etalase dan akun untuk pembeli, serta pesanan:
 
 | Resource | Isi |
 |---|---|
@@ -10,6 +10,7 @@ Berisi CRUD untuk empat resource, pendaftaran dan login staf, serta etalase dan 
 | `categories` | kategori buku |
 | `customers` | data pembeli, termasuk akun untuk login di toko |
 | `users` | data staf toko (password disimpan sebagai hash) |
+| `orders` | pesanan pembeli dan statusnya |
 
 Stack: Go (hanya `net/http` bawaan), PostgreSQL, driver `pgx`.
 
@@ -26,7 +27,8 @@ Stack: Go (hanya `net/http` bawaan), PostgreSQL, driver `pgx`.
 9. `auth.go`: daftar, persetujuan, login, dan pengecekan token
 10. `jwt.go`: isi dan tanda tangan token
 11. `store_auth.go`: akun pembeli. Polanya sama dengan `auth.go`, tetapi tokennya terpisah
-12. `api_test.go`, `auth_test.go`, `catalog_test.go`, `store_test.go`, dan `store_auth_test.go`: cara menguji semua endpoint di atas
+12. `store_orders.go` dan `orders.go`: pesanan. Contoh transaksi yang aman saat banyak orang memesan bersamaan
+13. `api_test.go`, `auth_test.go`, `catalog_test.go`, `store_test.go`, `store_auth_test.go`, dan `orders_test.go`: cara menguji semua endpoint di atas
 
 ## Setup di mesin baru
 
@@ -59,7 +61,7 @@ createdb bookstore
 psql bookstore -f schema.sql
 ```
 
-Opsional: isi data dummy (20 buku, 12 customer, 5 user). Semua user dan akun pembeli `siti@mail.com` memakai password `rahasia123`. Data hanya diisi bila tabel masih kosong.
+Opsional: isi data dummy (20 buku, 12 customer, 5 user, 6 pesanan). Semua user dan akun pembeli `siti@mail.com` memakai password `rahasia123`. Data hanya diisi bila tabel masih kosong.
 
 ```sh
 psql bookstore -f seed.sql
@@ -142,7 +144,7 @@ TEST_DATABASE_URL=postgres://localhost:5432/bookstore_test go test ./...
 | 401 | Belum login, token tidak berlaku, atau email dan password tidak cocok |
 | 403 | Sudah login tetapi tidak berhak, atau akun belum disetujui |
 | 404 | Data tidak ditemukan |
-| 409 | Konflik, misalnya email atau ISBN sudah dipakai |
+| 409 | Konflik, misalnya email sudah dipakai atau stok tidak cukup |
 | 413 | File cover lebih dari 2 MB |
 | 415 | File cover bukan JPEG atau PNG |
 | 429 | Terlalu banyak percobaan login atau pendaftaran |
@@ -202,6 +204,33 @@ toko -i -X POST localhost:8080/store/auth/logout
 
 Pembeli yang sudah dicatat staf tidak bisa mendaftar dengan email yang sama, karena belum ada verifikasi email. Staf bisa mengosongkan email di data lamanya bila pembeli itu ingin punya akun.
 
+### Pesanan
+
+Pembeli memesan, admin memproses. Pembayarannya disimulasikan: admin mengubah status menjadi `diproses` setelah uangnya diterima.
+
+```
+menunggu_pembayaran  ->  diproses  ->  dikirim  ->  selesai
+          \________________/
+                 dibatalkan (stok kembali)
+```
+
+```sh
+# Pembeli memesan. Alamat diambil dari profil. total boleh dikirim, dan ditolak bila harganya sudah berubah.
+toko -X POST localhost:8080/store/orders \
+  -d '{"items":[{"book_id":1,"quantity":2},{"book_id":14,"quantity":1}],"total":268000}'
+
+# Riwayat, detail, dan membatalkan sebelum dibayar
+toko localhost:8080/store/orders
+toko localhost:8080/store/orders/7
+toko -X POST localhost:8080/store/orders/7/cancel
+
+# Admin: daftar pesanan, lalu mengubah statusnya
+api "localhost:8080/orders?status=menunggu_pembayaran&q=siti"
+api -X PUT localhost:8080/orders/6/status -d '{"status":"diproses"}'
+```
+
+Buku dan customer yang punya pesanan tidak bisa dihapus (409). Buku cukup diubah menjadi `draft` supaya tidak tampil di toko.
+
 ### Books
 
 ```sh
@@ -231,7 +260,7 @@ api -T cover.jpg localhost:8080/books/1/cover
 api -i -X DELETE localhost:8080/books/1/cover
 
 # Hapus buku
-api -i -X DELETE localhost:8080/books/1
+api -i -X DELETE localhost:8080/books/21
 ```
 
 Field buku selain empat di atas: `isbn`, `publisher`, `published_year`, `pages`, `language`, `description`, `category_id`, dan `status` (`draft` atau `published`).
@@ -267,7 +296,7 @@ api -X PUT localhost:8080/customers/1 \
   -d '{"name":"Siti","email":"siti@mail.com","phone":"08123456789","address":"Jakarta"}'
 
 # Hapus customer
-api -i -X DELETE localhost:8080/customers/1
+api -i -X DELETE localhost:8080/customers/13
 ```
 
 ### Akun staf
@@ -329,4 +358,4 @@ Setup awal server: [docs/deploy.md](docs/deploy.md). Catatan alur sehari-hari: [
 ## Rencana berikutnya
 
 - UI admin (`slicing-bookstore`) memakai login token. Versi sekarang masih mengirim basic auth, jadi belum cocok dengan API ini
-- Pesanan. Rinciannya di [docs/rencana-customer-side.md](docs/rencana-customer-side.md)
+- HTTPS dan domain, verifikasi email, dan lupa password. Rinciannya di [docs/rencana-customer-side.md](docs/rencana-customer-side.md)

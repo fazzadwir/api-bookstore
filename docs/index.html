@@ -265,10 +265,10 @@ const endpoints = [
       "Kirim 200 dengan data terbaru.",
     ],
     status: "200 OK, 400 data tidak valid, 404 tidak ditemukan, 409 ISBN sudah dipakai" },
-  { group: "Books", name: "Menghapus Buku", method: "DELETE", path: "/books/1", file: "books.go", flow: flow.remove("books"),
-    desc: "Hapus buku beserta cover-nya.",
-    use: "Menghapus buku yang salah dimasukkan.",
-    status: "204 terhapus (tanpa body), 404 tidak ditemukan" },
+  { group: "Books", name: "Menghapus Buku", method: "DELETE", path: "/books/20", file: "books.go", flow: flow.remove("books"),
+    desc: "Hapus buku beserta cover-nya. Buku yang pernah dipesan tidak bisa dihapus.",
+    use: "Menghapus buku yang salah dimasukkan. Untuk menyembunyikan buku dari toko, ubah statusnya menjadi `draft`.",
+    status: "204 terhapus (tanpa body), 404 tidak ditemukan, 409 pernah dipesan" },
   { group: "Books", name: "Mengunggah Cover", method: "PUT", path: "/books/1/cover", upload: true, file: "covers.go",
     desc: "Pasang atau ganti cover. JPEG atau PNG, maksimal 2 MB dan 4000 x 4000 piksel.",
     use: "Dipanggil setelah buku dibuat. Body berisi file gambarnya langsung, bukan JSON.",
@@ -379,6 +379,48 @@ const endpoints = [
     flow: ["Naikkan `token_version` di `customers`.", "Kirim 204 tanpa body."],
     status: "204 selesai (tanpa body), 401 belum login sebagai pembeli" },
 
+  { group: "Pesanan Pembeli", name: "Memesan Buku", method: "POST", path: "/store/orders", body: { items: [{ book_id: 1, quantity: 2 }, { book_id: 14, quantity: 1 }], total: 268000 }, file: "store_orders.go",
+    desc: "Pesan isi keranjang sekaligus. Alamatnya diambil dari profil, kecuali name, phone, atau address ikut dikirim.",
+    use: "Tombol Buat Pesanan di halaman checkout. Keranjangnya disimpan di browser, bukan di server.",
+    flow: [
+      "Periksa isian dengan `validate`. Salah: 400.",
+      "Mulai transaksi. Untuk setiap buku: `UPDATE books SET stock = stock - n WHERE stock >= n`. Tidak ada baris yang berubah: 409, dan semuanya dibatalkan.",
+      "Hitung total dari harga di database. Berbeda dari `total` yang dikirim: 409.",
+      "Simpan pesanan beserta judul dan harga saat itu, lalu `COMMIT`. Kirim 201.",
+    ],
+    status: "201 dibuat, 400 data tidak valid, 401 belum login sebagai pembeli, 409 stok kurang atau harga berubah" },
+  { group: "Pesanan Pembeli", name: "Mengambil Pesanan Sendiri", method: "GET", path: "/store/orders?page=1&limit=10", file: "store_orders.go",
+    desc: "Riwayat pesanan pembeli yang login, dari yang terbaru.",
+    use: "Halaman Pesanan saya.",
+    flow: ["Ambil pesanan dengan `customer_id` dari token.", "Ambil isi semua pesanan di halaman itu dalam satu query.", "Kirim 200 dengan `{data, meta}`."],
+    status: "200 OK, 400 page/limit tidak valid, 401 belum login sebagai pembeli" },
+  { group: "Pesanan Pembeli", name: "Mengambil Satu Pesanan Sendiri", method: "GET", path: "/store/orders/6", file: "store_orders.go",
+    desc: "Detail satu pesanan.",
+    use: "Halaman detail pesanan, untuk melihat statusnya.",
+    flow: ["Cari pesanan dengan id itu yang `customer_id`-nya sama dengan pemilik token.", "Tidak ada, atau milik orang lain: 404 yang sama persis."],
+    status: "200 OK, 400 id bukan angka, 401 belum login sebagai pembeli, 404 tidak ditemukan" },
+  { group: "Pesanan Pembeli", name: "Membatalkan Pesanan", method: "POST", path: "/store/orders/6/cancel", file: "store_orders.go",
+    desc: "Batalkan pesanan yang belum dibayar. Stoknya kembali.",
+    use: "Tombol Batalkan di detail pesanan.",
+    flow: ["Kunci baris pesanan dengan `FOR UPDATE`, supaya dua klik tidak mengembalikan stok dua kali.", "Status bukan `menunggu_pembayaran`: 409.", "Kembalikan stok, ubah status menjadi `dibatalkan`, lalu `COMMIT`."],
+    status: "200 OK, 401 belum login sebagai pembeli, 404 tidak ditemukan, 409 tidak bisa dibatalkan lagi" },
+
+  { group: "Orders", name: "Mengambil Semua Pesanan", method: "GET", path: "/orders?page=1&limit=10&q=&status=", file: "orders.go",
+    desc: "Pesanan semua pembeli, dari yang terbaru. status: menunggu_pembayaran, diproses, dikirim, selesai, atau dibatalkan.",
+    use: "Halaman Pesanan di back office.",
+    flow: ["Baca filter `q` dan `status`.", "Ambil pesanan dan isinya dengan `listOrders`, fungsi yang sama dengan `GET /store/orders`.", "Kirim 200 dengan `{data, meta}`."],
+    status: "200 OK, 400 parameter tidak valid" },
+  { group: "Orders", name: "Mengambil Satu Pesanan", method: "GET", path: "/orders/1", file: "orders.go",
+    desc: "Detail pesanan, termasuk pembeli dan alamat pengirimannya.",
+    use: "Menyiapkan dan mengirim pesanan.",
+    flow: ["Cari pesanan dengan `getOrder`. Tidak ada: 404.", "Kirim 200 dengan data pesanan."],
+    status: "200 OK, 400 id bukan angka, 404 tidak ditemukan" },
+  { group: "Orders", name: "Mengubah Status Pesanan", method: "PUT", path: "/orders/6/status", body: { status: "diproses" }, file: "orders.go",
+    desc: "Urutannya menunggu_pembayaran, diproses, dikirim, lalu selesai. dibatalkan hanya bisa sebelum dikirim.",
+    use: "Menandai pesanan sudah dibayar, dikirim, selesai, atau dibatalkan.",
+    flow: ["Kunci baris pesanan dengan `FOR UPDATE`.", "Cek perubahannya di `orderNext`. Tidak boleh: 409.", "Bila dibatalkan, kembalikan stok. Lalu simpan status baru dan `COMMIT`."],
+    status: "200 OK, 400 status tidak dikenal, 404 tidak ditemukan, 409 perubahan tidak boleh" },
+
   { group: "Customers", name: "Mengambil Semua Customer", method: "GET", path: "/customers?page=1&limit=10", file: "customers.go", flow: flow.list("customers"),
     desc: "Daftar customer.",
     use: "Melihat daftar pembeli yang pernah terdaftar.",
@@ -395,10 +437,10 @@ const endpoints = [
     desc: "Ubah customer. Kirim semua field. Email customer yang punya akun (`has_account`) dipakai untuk login, jadi tidak boleh kosong.",
     use: "Memperbarui alamat atau nomor telepon pembeli.",
     status: "200 OK, 400 data tidak valid, 404 tidak ditemukan, 409 email sudah dipakai akun lain" },
-  { group: "Customers", name: "Menghapus Customer", method: "DELETE", path: "/customers/1", file: "customers.go", flow: flow.remove("customers"),
-    desc: "Hapus customer.",
+  { group: "Customers", name: "Menghapus Customer", method: "DELETE", path: "/customers/12", file: "customers.go", flow: flow.remove("customers"),
+    desc: "Hapus customer. Yang punya pesanan tidak bisa dihapus.",
     use: "Menghapus data pembeli, misalnya atas permintaan pembeli itu sendiri.",
-    status: "204 terhapus (tanpa body), 404 tidak ditemukan" },
+    status: "204 terhapus (tanpa body), 404 tidak ditemukan, 409 punya pesanan" },
 
   { group: "Users", name: "Mengambil Semua User", method: "GET", path: "/users?page=1&limit=10", file: "users.go", flow: flow.list("users"),
     desc: "Daftar user (staf). Password tidak pernah ditampilkan.",
@@ -609,7 +651,7 @@ $("reset").onclick = async () => {
     const res = await fetch("/reset", { method: "POST", headers: { Authorization: "Bearer " + token } });
     if (res.ok) {
       token = storeToken = ""; // akunnya ikut direset, jadi token lama tidak berlaku lagi
-      msg.textContent = "Selesai: data kembali ke awal (20 buku, 12 customer, 5 user). Login lagi untuk melanjutkan.";
+      msg.textContent = "Selesai: data kembali ke awal (20 buku, 12 customer, 5 user, 6 pesanan). Login lagi untuk melanjutkan.";
       document.querySelectorAll(".result").forEach((r) => (r.hidden = true));
     } else if (res.status === 404) {
       msg.textContent = "Reset belum aktif di server. Set ALLOW_RESET=true lalu restart.";

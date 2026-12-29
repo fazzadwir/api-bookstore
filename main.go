@@ -130,6 +130,8 @@ func newMux(db *pgxpool.Pool, secret []byte) *http.ServeMux {
 	registerCoverRoutes(mux, db)
 	registerStoreRoutes(mux, db)             // etalase untuk pembeli, terbuka tanpa login
 	registerStoreAuthRoutes(mux, db, secret) // akun pembeli
+	registerStoreOrderRoutes(mux, db)
+	registerOrderRoutes(mux, db)
 	registerCustomerRoutes(mux, db)
 	registerUserRoutes(mux, db)
 	registerAuthRoutes(mux, db, secret)

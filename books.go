@@ -372,6 +372,10 @@ func registerBookRoutes(mux *http.ServeMux, db *pgxpool.Pool) {
 
 		var cover string
 		err = db.QueryRow(r.Context(), "DELETE FROM books WHERE id = $1 RETURNING cover", id).Scan(&cover)
+		if isForeignKeyViolation(err) {
+			writeError(w, http.StatusConflict, "buku pernah dipesan, ubah statusnya menjadi draft")
+			return
+		}
 		if err != nil { // tidak ada baris yang terhapus = id tidak ada
 			writeBookError(w, err)
 			return

@@ -117,3 +117,33 @@ FROM (VALUES
     ('Nanda Pratiwi',   '',                 '',             '')
 ) AS v(name, email, phone, address)
 WHERE NOT EXISTS (SELECT 1 FROM customers);
+
+-- Pesanan contoh. Stok buku di atas sudah dianggap berkurang.
+INSERT INTO orders (customer_id, status, total, name, phone, address, created_at, updated_at)
+SELECT c.id, v.status, v.total, c.name, c.phone, c.address, now() - v.age, now() - v.age / 2
+FROM (VALUES
+    (1, 'siti@mail.com', 'selesai',             164000, interval '20 days'),
+    (2, 'rudi@mail.com', 'dikirim',             450000, interval '4 days'),
+    (3, 'siti@mail.com', 'diproses',            132000, interval '2 days'),
+    (4, 'gita@mail.com', 'dibatalkan',          105000, interval '2 days'),
+    (5, 'ayu@mail.com',  'menunggu_pembayaran', 196000, interval '5 hours'),
+    (6, 'siti@mail.com', 'menunggu_pembayaran', 118000, interval '1 hour')
+) AS v(no, email, status, total, age)
+JOIN customers c ON c.email = v.email
+WHERE NOT EXISTS (SELECT 1 FROM orders)
+ORDER BY v.no;
+
+INSERT INTO order_items (order_id, book_id, title, author, price, quantity)
+SELECT o.id, b.id, b.title, b.author, b.price, v.quantity
+FROM (VALUES
+    ('selesai',             164000, 'Laskar Pelangi', 1),
+    ('selesai',             164000, 'Sang Pemimpi',   1),
+    ('dikirim',             450000, 'Clean Code',     1),
+    ('diproses',            132000, 'Bumi Manusia',   1),
+    ('dibatalkan',          105000, 'Perahu Kertas',  1),
+    ('menunggu_pembayaran', 196000, 'Hujan',          2),
+    ('menunggu_pembayaran', 118000, 'Atomic Habits',  1)
+) AS v(status, total, title, quantity)
+JOIN orders o ON o.status = v.status AND o.total = v.total
+JOIN books b ON b.title = v.title
+WHERE NOT EXISTS (SELECT 1 FROM order_items);

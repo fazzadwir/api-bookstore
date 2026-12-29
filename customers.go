@@ -195,6 +195,10 @@ func registerCustomerRoutes(mux *http.ServeMux, db *pgxpool.Pool) {
 		}
 
 		tag, err := db.Exec(r.Context(), "DELETE FROM customers WHERE id = $1", id)
+		if isForeignKeyViolation(err) {
+			writeError(w, http.StatusConflict, "customer punya pesanan, jadi tidak bisa dihapus")
+			return
+		}
 		if err != nil {
 			serverError(w, err)
 			return

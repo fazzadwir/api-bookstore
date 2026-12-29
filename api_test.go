@@ -37,7 +37,7 @@ func setup(t *testing.T) (http.Handler, *pgxpool.Pool) {
 	}
 	t.Cleanup(db.Close)
 
-	_, err = db.Exec(context.Background(), "TRUNCATE users, books, categories, customers RESTART IDENTITY CASCADE")
+	_, err = db.Exec(context.Background(), "TRUNCATE users, books, categories, customers, orders, order_items RESTART IDENTITY CASCADE")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -190,6 +190,21 @@ func TestReset(t *testing.T) {
 		}
 		if list.Data[0]["id"] != float64(1) {
 			t.Errorf("%s: id tidak mulai dari 1, got %v", path, list.Data[0]["id"])
+		}
+	}
+
+	// Pesanan contoh lengkap, dan totalnya sama dengan jumlah isinya.
+	orders := decode[List[Order]](t, expect(t, h, "GET", "/orders", "", 200))
+	if orders.Meta.Total != 6 || orders.Data[0].ID != 6 {
+		t.Errorf("orders = %+v", orders)
+	}
+	for _, o := range orders.Data {
+		sum := int64(0)
+		for _, i := range o.Items {
+			sum += i.Price * int64(i.Quantity)
+		}
+		if sum != o.Total {
+			t.Errorf("pesanan %d: total %d, isinya %d", o.ID, o.Total, sum)
 		}
 	}
 }
