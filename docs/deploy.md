@@ -372,7 +372,9 @@ Script ini menjalankan test, build, upload, menyimpan versi lama sebagai `bookst
 
 VPS lain atau ARM: `DEPLOY_HOST=user@ip DEPLOY_ARCH=arm64 ./deploy/deploy.sh`.
 
-Bila `schema.sql` berubah, jalankan lagi perintah `psql ... -f schema.sql` dari langkah 6 sebelum deploy. Perintah ini aman diulang, tetapi hanya membuat tabel baru dan tidak mengubah tabel yang sudah ada.
+Bila `schema.sql` berubah, jalankan lagi perintah `psql ... -f schema.sql` dari langkah 6 sebelum deploy. Perintah ini aman diulang: tabel dan kolom baru ditambahkan, dan data yang ada tidak dihapus.
+
+Cover buku hasil upload disimpan di `/var/lib/bookstore/covers`. Folder itu dibuat systemd lewat `StateDirectory` di `bookstore.service`, dan ikut dibackup oleh `backup.sh`. Setelah mengubah `bookstore.service`, jalankan `sudo systemctl daemon-reload` lalu restart.
 
 ### Pipeline
 

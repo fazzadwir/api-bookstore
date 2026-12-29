@@ -2,11 +2,12 @@
 
 REST API sederhana untuk toko buku, dibuat sebagai bahan belajar Go untuk intern.
 
-Berisi CRUD untuk tiga resource, ditambah pendaftaran dan login staf:
+Berisi CRUD untuk empat resource, ditambah pendaftaran dan login staf:
 
 | Resource | Isi |
 |---|---|
-| `books` | katalog buku (judul, penulis, harga, stok) |
+| `books` | katalog buku: data lengkap, stok, dan cover |
+| `categories` | kategori buku |
 | `customers` | data pembeli |
 | `users` | data staf toko (password disimpan sebagai hash) |
 
@@ -16,12 +17,14 @@ Stack: Go (hanya `net/http` bawaan), PostgreSQL, driver `pgx`.
 
 1. `main.go`: titik masuk program, konfigurasi, daftar route
 2. `httpx.go`: helper JSON, error, id, dan pagination
-3. `books.go`: contoh CRUD lengkap. **Pahami file ini dulu.**
-4. `customers.go`: pola yang sama dengan books
-5. `users.go`: pola yang sama, ditambah hash password dan email unik
-6. `auth.go`: daftar, persetujuan, login, dan pengecekan token
-7. `jwt.go`: isi dan tanda tangan token
-8. `api_test.go` dan `auth_test.go`: cara menguji semua endpoint di atas
+3. `customers.go`: contoh CRUD lengkap yang paling sederhana. **Pahami file ini dulu.**
+4. `categories.go`: pola yang sama, ditambah nama unik dan data yang masih dipakai
+5. `books.go`: ditambah kategori, pencarian, dan transaksi. `isbn.go` memeriksa ISBN
+6. `covers.go`: upload gambar
+7. `users.go`: hash password dan email unik
+8. `auth.go`: daftar, persetujuan, login, dan pengecekan token
+9. `jwt.go`: isi dan tanda tangan token
+10. `api_test.go`, `auth_test.go`, dan `catalog_test.go`: cara menguji semua endpoint di atas
 
 ## Setup di mesin baru
 
@@ -81,6 +84,7 @@ Environment variable yang dipakai:
 | `DATABASE_URL` | ya | - | `postgres://user:pass@localhost:5432/bookstore` |
 | `ADDR` | tidak | `:8080` | `127.0.0.1:8080` |
 | `ALLOW_RESET` | tidak | mati | `true` untuk mengaktifkan `POST /reset` dan tombol **Reset data** di `/docs` |
+| `COVER_DIR` | tidak | `covers` | `/var/lib/bookstore/covers`, folder gambar cover hasil upload |
 | `JWT_SECRET` | di VPS | acak, berganti setiap restart | kunci tanda tangan token login, minimal 32 karakter: `openssl rand -hex 32` |
 | `TEST_DATABASE_URL` | hanya untuk test DB | - | `postgres://localhost:5432/bookstore_test` (lihat bagian test) |
 
@@ -135,7 +139,9 @@ TEST_DATABASE_URL=postgres://localhost:5432/bookstore_test go test ./...
 | 401 | Belum login, atau email dan password tidak cocok |
 | 403 | Sudah login tetapi tidak berhak, atau akun belum disetujui |
 | 404 | Data tidak ditemukan |
-| 409 | Konflik, misalnya email user sudah dipakai |
+| 409 | Konflik, misalnya email atau ISBN sudah dipakai |
+| 413 | File cover lebih dari 2 MB |
+| 415 | File cover bukan JPEG atau PNG |
 | 429 | Terlalu banyak percobaan login |
 | 500 | Error di server |
 
@@ -151,15 +157,41 @@ curl -X POST localhost:8080/books \
 # Daftar buku
 curl "localhost:8080/books?page=1&limit=10"
 
+# Cari, filter per kategori, dan urutkan
+# sort: id, newest, title, price_asc, price_desc
+curl "localhost:8080/books?q=andrea&category_id=1&status=published&sort=price_asc"
+
 # Detail buku
 curl localhost:8080/books/1
 
-# Ubah buku (semua field dikirim ulang)
+# Ubah buku. title, author, price, dan stock selalu dikirim.
+# Field lain yang tidak dikirim tidak berubah. Kirim null untuk mengosongkan.
 curl -X PUT localhost:8080/books/1 \
-  -d '{"title":"Laskar Pelangi","author":"Andrea Hirata","price":90000,"stock":25}'
+  -d '{"title":"Laskar Pelangi","author":"Andrea Hirata","price":90000,"stock":25,"category_id":1,"pages":529}'
+
+# Pasang cover: JPEG atau PNG, maksimal 2 MB. Alamatnya ada di cover_url.
+curl -T cover.jpg localhost:8080/books/1/cover
+
+# Lepas cover
+curl -i -X DELETE localhost:8080/books/1/cover
 
 # Hapus buku
 curl -i -X DELETE localhost:8080/books/1
+```
+
+Field buku selain empat di atas: `isbn`, `publisher`, `published_year`, `pages`, `language`, `description`, `category_id`, dan `status` (`draft` atau `published`).
+
+Cover di data contoh adalah gambar buatan sendiri dari folder `seed_covers/`, bukan cover asli dari penerbit.
+
+### Categories
+
+```sh
+curl localhost:8080/categories
+curl -X POST localhost:8080/categories -d '{"name":"Komik"}'
+curl -X PUT localhost:8080/categories/7 -d '{"name":"Komik & Manga"}'
+
+# 409 bila masih ada buku di dalamnya
+curl -i -X DELETE localhost:8080/categories/7
 ```
 
 ### Customers

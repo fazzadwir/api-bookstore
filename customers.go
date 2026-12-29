@@ -1,6 +1,7 @@
 package main
 
-// CRUD customer (pembeli). Polanya sama dengan books.go.
+// CRUD customer (pembeli). File ini contoh CRUD yang paling sederhana. Baca file ini dulu:
+// categories.go, users.go, dan books.go memakai pola yang sama dengan beberapa tambahan.
 
 import (
 	"errors"

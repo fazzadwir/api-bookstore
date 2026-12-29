@@ -6,7 +6,7 @@ Tujuan: backend siap dipakai toko online untuk pembeli, tanpa merusak back offic
 
 | Tahap | Isi | Hasil yang terlihat |
 |---|---|---|
-| 1. Katalog lengkap | data buku lengkap, kategori, cover, cari dan filter | buku tampil seperti di toko sungguhan |
+| 1. Katalog lengkap (backend selesai) | data buku lengkap, kategori, cover, cari dan filter | buku tampil seperti di toko sungguhan |
 | 2. Etalase publik | endpoint baca buku tanpa login, khusus pembeli | halaman depan toko bisa dibuat |
 | 3. Akun pembeli | daftar, login, profil, alamat | pembeli punya akun sendiri |
 | 4. Pesanan | pesan buku, stok berkurang, status pesanan | alur belanja dari awal sampai selesai |

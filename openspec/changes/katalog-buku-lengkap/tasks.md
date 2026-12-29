@@ -2,26 +2,26 @@
 
 ## 1. Database
 
-- [ ] 1.1 Tambah tabel `categories` dan kolom baru `books` di `schema.sql`; verifikasi aman dijalankan dua kali dan pada database yang sudah berisi data
-- [ ] 1.2 Lengkapi `seed.sql`: 6 kategori, lalu kategori dan deskripsi untuk 20 buku; verifikasi `POST /reset` mengembalikannya
+- [x] 1.1 Tambah tabel `categories` dan kolom baru `books` di `schema.sql`; verifikasi aman dijalankan dua kali dan pada database yang sudah berisi data
+- [x] 1.2 Lengkapi `seed.sql`: 6 kategori, lalu kategori dan deskripsi untuk 20 buku; verifikasi `POST /reset` mengembalikannya
 
 ## 2. Kategori
 
-- [ ] 2.1 Tulis `categories.go` dengan pola `books.go`; verifikasi test CRUD, 409 nama sama, dan 409 masih dipakai
+- [x] 2.1 Tulis `categories.go` dengan pola `books.go`; verifikasi test CRUD, 409 nama sama, dan 409 masih dipakai
 
 ## 3. Data dan pencarian buku
 
-- [ ] 3.1 Perluas `Book`, `BookInput`, dan validasi; verifikasi `PUT` dari UI lama tidak mengosongkan field baru
-- [ ] 3.2 Tambah `q`, `category_id`, `status`, dan `sort`; verifikasi `meta.total`, karakter `%`, dan nilai `sort` yang tidak dikenal
+- [x] 3.1 Perluas `Book`, `BookInput`, dan validasi; verifikasi `PUT` dari UI lama tidak mengosongkan field baru
+- [x] 3.2 Tambah `q`, `category_id`, `status`, dan `sort`; verifikasi `meta.total`, karakter `%`, dan nilai `sort` yang tidak dikenal
 
 ## 4. Cover
 
-- [ ] 4.1 Tulis `covers.go`: upload, tampil, hapus; verifikasi bukan gambar 415, terlalu besar 413, staff 403, dan path keluar folder 404
-- [ ] 4.2 Buat 20 cover contoh dan salin saat seed serta reset; verifikasi semua `cover_url` contoh membalas 200
+- [x] 4.1 Tulis `covers.go`: upload, tampil, hapus; verifikasi bukan gambar 415, terlalu besar 413, staff 403, dan path keluar folder 404
+- [x] 4.2 Buat 20 cover contoh dan tanam di binary; verifikasi semua `cover_url` contoh membalas 200
 
 ## 5. Dokumentasi
 
-- [ ] 5.1 Perbarui Swagger, `/docs`, README, dan `docs/deploy.md`; verifikasi semua respons cocok dengan spec OpenAPI
+- [x] 5.1 Perbarui Swagger, `/docs`, README, dan `docs/deploy.md`; verifikasi semua respons cocok dengan spec OpenAPI
 
 ## 6. Pemasangan di server
 

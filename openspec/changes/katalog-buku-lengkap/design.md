@@ -38,12 +38,13 @@ Database menyimpan nama file, dan gambarnya ada di `COVER_DIR`. Service jalan de
 
 `sort` hanya menerima nilai dari daftar tetap (`id`, `newest`, `title`, `price_asc`, `price_desc`), karena nama kolom tidak bisa dikirim sebagai parameter SQL.
 
-### 7. Cover contoh dibuat sendiri
+### 7. Cover contoh dibuat sendiri dan tertanam di binary
 
-20 cover contoh berupa gambar polos dengan warna, judul, dan penulis. File ikut tertanam di binary, lalu disalin saat seed dan reset.
+20 cover contoh berupa gambar sederhana dengan judul dan penulis, di folder `seed_covers/`. `GET /covers/{file}` membacanya langsung dari binary, jadi tidak ada yang perlu disalin saat seed atau reset. Nama file hasil upload selalu 32 huruf acak, sehingga tidak pernah bentrok dengan cover contoh.
 
 ## Risks
 
-- Reset data harus mengembalikan cover contoh dan membersihkan cover hasil upload. File di luar `COVER_DIR` tidak pernah disentuh.
+- Reset menghapus cover hasil upload. File lain di `COVER_DIR` tidak disentuh.
+- Upload dengan format yang tidak dikenal dibalas 415, ukuran file 413, dan ukuran piksel 400.
 - Disk penuh: upload dibalas 500 dan cover lama tetap dipakai.
 - Kategori yang masih punya buku tidak bisa dihapus: dibalas 409.

@@ -43,3 +43,30 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'active'
 -- token_version = angka yang ikut ditulis di token login. Logout dan ganti password menaikkannya,
 -- jadi semua token lama user itu langsung tidak berlaku.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0;
+
+-- categories = kategori buku. slug = nama versi URL ("Fiksi Sejarah" menjadi "fiksi-sejarah").
+CREATE TABLE IF NOT EXISTS categories (
+    id         BIGSERIAL PRIMARY KEY,
+    name       TEXT        NOT NULL,
+    slug       TEXT        NOT NULL UNIQUE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Data buku yang lebih lengkap. Semuanya punya nilai awal, supaya buku yang sudah ada tetap sah.
+ALTER TABLE books ADD COLUMN IF NOT EXISTS isbn           TEXT    NOT NULL DEFAULT '';
+ALTER TABLE books ADD COLUMN IF NOT EXISTS publisher      TEXT    NOT NULL DEFAULT '';
+ALTER TABLE books ADD COLUMN IF NOT EXISTS published_year INTEGER;
+ALTER TABLE books ADD COLUMN IF NOT EXISTS pages          INTEGER CHECK (pages > 0);
+ALTER TABLE books ADD COLUMN IF NOT EXISTS language       TEXT    NOT NULL DEFAULT '';
+ALTER TABLE books ADD COLUMN IF NOT EXISTS description    TEXT    NOT NULL DEFAULT '';
+-- Tanpa ON DELETE: database menolak menghapus kategori yang masih dipakai buku.
+ALTER TABLE books ADD COLUMN IF NOT EXISTS category_id    BIGINT  REFERENCES categories (id);
+-- draft = belum tampil untuk pembeli, published = tampil.
+ALTER TABLE books ADD COLUMN IF NOT EXISTS status         TEXT    NOT NULL DEFAULT 'published'
+    CHECK (status IN ('draft', 'published'));
+-- cover = nama file gambar, bukan isinya. Kosong berarti belum ada cover.
+ALTER TABLE books ADD COLUMN IF NOT EXISTS cover          TEXT    NOT NULL DEFAULT '';
+
+-- ISBN tidak boleh kembar, tetapi boleh kosong di banyak buku.
+CREATE UNIQUE INDEX IF NOT EXISTS books_isbn_unique ON books (isbn) WHERE isbn <> '';

@@ -61,6 +61,7 @@
   .muted { color: var(--muted); font-weight: 400; }
   label { display: block; font-weight: 600; font-size: 13px; margin: 14px 0 6px; }
   input, textarea { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); }
+  .picture { display: block; max-width: 240px; margin-top: 8px; border-radius: 6px; }
   textarea { min-height: 150px; resize: vertical; }
   .hint { color: var(--muted); font-size: 12px; margin: 4px 0 0; }
   .send { margin-top: 16px; padding: 10px 20px; border: 0; border-radius: 6px; background: #238636; color: #fff;
@@ -132,6 +133,11 @@
         <textarea class="body" spellcheck="false"></textarea>
         <p class="hint">Coba kosongkan field wajib atau rusak JSON-nya untuk melihat error 400.</p>
       </div>
+      <div class="upload-wrap">
+        <label class="upload-label">File gambar</label>
+        <input class="upload" type="file" accept="image/jpeg,image/png">
+        <p class="hint">Coba pilih file yang bukan gambar untuk melihat error 415.</p>
+      </div>
       <button class="send" type="submit">Kirim request</button>
       <span class="hint">atau Ctrl/Cmd + Enter</span>
     </form>
@@ -139,6 +145,7 @@
     <div class="result" hidden aria-live="polite">
       <div><span class="code"></span><span class="ms"></span></div>
       <pre class="out"></pre>
+      <img class="picture" alt="Gambar dari server" hidden>
       <p class="hint">curl yang setara:</p>
       <pre class="curl"></pre>
     </div>
@@ -147,7 +154,11 @@
 
 <script>
 // Daftar endpoint. Tambah endpoint baru di API? Tambahkan juga di sini.
-const book = { title: "Laskar Pelangi", author: "Andrea Hirata", price: 85000, stock: 10 };
+const book = {
+  title: "Gadis Kretek", author: "Ratih Kumala", price: 99000, stock: 10, isbn: "978-0-306-40615-7",
+  publisher: "Gramedia Pustaka Utama", published_year: 2012, pages: 275, language: "Indonesia",
+  description: "Tiga bersaudara mencari perempuan dari masa lalu ayah mereka.", category_id: 2, status: "draft",
+};
 const customer = { name: "Siti", email: "siti@mail.com", phone: "08123456789", address: "Bandung" };
 const user = { name: "Budi", email: "budi.baru@toko.id", password: "rahasia123", role: "staff" };
 
@@ -223,26 +234,87 @@ const endpoints = [
     flow: ["Naikkan `token_version` user. Token lama menyimpan angka lama, jadi tidak cocok lagi.", "Kirim 204 tanpa body."],
     status: "204 selesai (tanpa body), 401 belum login" },
 
-  { group: "Books", name: "Mengambil Semua Buku", method: "GET", path: "/books?page=1&limit=10", file: "books.go", flow: flow.list("books"),
-    desc: "Daftar buku, urut berdasarkan id.",
-    use: "Menampilkan katalog di halaman toko. Ganti `page` untuk melihat halaman berikutnya.",
-    status: "200 OK, 400 page/limit tidak valid" },
+  { group: "Books", name: "Mengambil Semua Buku", method: "GET", path: "/books?page=1&limit=10&q=&category_id=&status=&sort=id", file: "books.go",
+    desc: "Daftar buku. Bisa dicari, difilter, dan diurutkan. sort: id, newest, title, price_asc, atau price_desc.",
+    use: "Menampilkan katalog dan hasil pencarian. Coba `q=andrea` atau `sort=price_asc`.",
+    flow: [
+      "Baca `?page` dan `?limit` dengan `parsePage`, lalu filternya dengan `parseBookFilter`. Nilai tidak dikenal: 400.",
+      "Hitung total hasil filter, supaya jumlah halamannya benar.",
+      "Ambil satu halaman dengan `LEFT JOIN categories`. Buku tanpa kategori tetap ikut.",
+      "Kirim 200 dengan `{data, meta}`. Bila kosong, `data` berisi `[]`.",
+    ],
+    status: "200 OK, 400 parameter tidak valid" },
   { group: "Books", name: "Mengambil Satu Buku", method: "GET", path: "/books/1", file: "books.go", flow: flow.get("books"),
-    desc: "Detail satu buku.",
-    use: "Membuka halaman detail buku, misalnya untuk melihat sisa stok.",
+    desc: "Detail satu buku, termasuk kategori dan alamat cover.",
+    use: "Membuka halaman detail buku.",
     status: "200 OK, 400 id bukan angka, 404 tidak ditemukan" },
   { group: "Books", name: "Menambah Buku", method: "POST", path: "/books", body: book, file: "books.go", flow: flow.create("books"),
-    desc: "Tambah buku. title dan author wajib; price dan stock tidak boleh negatif.",
-    use: "Staf memasukkan buku baru ke katalog.",
-    status: "201 dibuat, 400 data tidak valid" },
-  { group: "Books", name: "Mengubah Buku", method: "PUT", path: "/books/1", body: { ...book, stock: 25 }, file: "books.go", flow: flow.update("books"),
-    desc: "Ubah buku. Kirim semua field.",
+    desc: "Tambah buku. Hanya title dan author yang wajib. Nomor ISBN di contoh hanya untuk latihan.",
+    use: "Staf memasukkan buku baru ke katalog. Cover diunggah setelahnya.",
+    status: "201 dibuat, 400 data tidak valid, 409 ISBN sudah dipakai" },
+  { group: "Books", name: "Mengubah Buku", method: "PUT", path: "/books/1", body: { title: "Laskar Pelangi", author: "Andrea Hirata", price: 85000, stock: 25 }, file: "books.go",
+    desc: "Ubah buku. title, author, price, dan stock selalu dikirim. Field lain yang tidak dikirim tidak berubah.",
     use: "Mengoreksi data buku, mengganti harga, atau menambah stok setelah barang datang.",
-    status: "200 OK, 400 data tidak valid, 404 tidak ditemukan" },
+    flow: [
+      "Baca body dengan `decodeJSON`. Tipe `Optional` mencatat field mana yang benar-benar dikirim.",
+      "Periksa isinya dengan `apply()`. Salah: 400.",
+      "Buka transaksi, lalu baca buku lama dengan `FOR UPDATE` supaya edit lain menunggu. id tidak ada: 404.",
+      "Timpa hanya field yang dikirim, simpan dengan `UPDATE`, lalu `Commit`.",
+      "Kirim 200 dengan data terbaru.",
+    ],
+    status: "200 OK, 400 data tidak valid, 404 tidak ditemukan, 409 ISBN sudah dipakai" },
   { group: "Books", name: "Menghapus Buku", method: "DELETE", path: "/books/1", file: "books.go", flow: flow.remove("books"),
-    desc: "Hapus buku.",
-    use: "Menghapus buku yang tidak dijual lagi.",
+    desc: "Hapus buku beserta cover-nya.",
+    use: "Menghapus buku yang salah dimasukkan.",
     status: "204 terhapus (tanpa body), 404 tidak ditemukan" },
+  { group: "Books", name: "Mengunggah Cover", method: "PUT", path: "/books/1/cover", upload: true, file: "covers.go",
+    desc: "Pasang atau ganti cover. JPEG atau PNG, maksimal 2 MB dan 4000 x 4000 piksel.",
+    use: "Dipanggil setelah buku dibuat. Body berisi file gambarnya langsung, bukan JSON.",
+    flow: [
+      "Pastikan bukunya ada. Tidak ada: 404.",
+      "Baca paling banyak 2 MB dengan `MaxBytesReader`. Lebih: 413.",
+      "Baca jenis dan ukuran gambar dari isinya dengan `image.DecodeConfig`. Bukan JPEG atau PNG: 415.",
+      "Simpan ke folder `COVER_DIR` dengan nama acak buatan server.",
+      "Catat nama file-nya di database, lalu hapus file cover yang lama.",
+    ],
+    status: "200 OK, 400 id atau ukuran gambar tidak valid, 404 tidak ditemukan, 413 terlalu besar, 415 bukan gambar" },
+  { group: "Books", name: "Menghapus Cover", method: "DELETE", path: "/books/2/cover", file: "covers.go",
+    desc: "Lepas cover dari buku.",
+    use: "Menghapus gambar yang salah tanpa menghapus bukunya.",
+    flow: ["Kosongkan kolom `cover`. id tidak ada: 404.", "Hapus file gambarnya.", "Kirim 204 tanpa body."],
+    status: "204 terhapus (tanpa body), 404 tidak ditemukan" },
+  { group: "Books", name: "Menampilkan Cover", method: "GET", path: "/covers/laskar-pelangi.png", file: "covers.go",
+    desc: "Gambar cover. Alamatnya ada di field cover_url.",
+    use: "Dipakai di tag `<img>`. Terbuka tanpa login, karena `<img>` tidak bisa mengirim token.",
+    flow: ["Cocokkan nama file dengan pola nama buatan server. Nama lain tidak pernah dibaca dari disk.", "Kirim gambarnya, dengan izin disimpan di cache browser.", "Tidak ada: 404."],
+    status: "200 OK, 404 tidak ditemukan" },
+
+  { group: "Categories", name: "Mengambil Semua Kategori", method: "GET", path: "/categories?page=1&limit=10", file: "categories.go", flow: flow.list("categories"),
+    desc: "Daftar kategori buku.",
+    use: "Mengisi pilihan kategori di form buku dan menu di halaman toko.",
+    status: "200 OK, 400 page/limit tidak valid" },
+  { group: "Categories", name: "Mengambil Satu Kategori", method: "GET", path: "/categories/1", file: "categories.go", flow: flow.get("categories"),
+    desc: "Detail satu kategori.",
+    use: "Mengisi form edit kategori.",
+    status: "200 OK, 400 id bukan angka, 404 tidak ditemukan" },
+  { group: "Categories", name: "Menambah Kategori", method: "POST", path: "/categories", body: { name: "Komik" }, file: "categories.go", flow: flow.create("categories"),
+    desc: "Tambah kategori. slug dibuat server dari name.",
+    use: "Menyiapkan kategori sebelum memasukkan buku.",
+    status: "201 dibuat, 400 data tidak valid, 409 kategori sudah ada" },
+  { group: "Categories", name: "Mengubah Kategori", method: "PUT", path: "/categories/1", body: { name: "Novel Indonesia" }, file: "categories.go", flow: flow.update("categories"),
+    desc: "Ganti nama kategori. slug ikut berubah.",
+    use: "Memperbaiki nama kategori.",
+    status: "200 OK, 400 data tidak valid, 404 tidak ditemukan, 409 kategori sudah ada" },
+  { group: "Categories", name: "Menghapus Kategori", method: "DELETE", path: "/categories/1", file: "categories.go",
+    desc: "Hapus kategori yang tidak punya buku.",
+    use: "Merapikan kategori yang tidak dipakai.",
+    flow: [
+      "Ambil `{id}` dengan `parseID`. Bukan angka positif: 400.",
+      "Hapus: `DELETE FROM categories WHERE id = $1`.",
+      "Masih ada buku di dalamnya: database menolak dengan kode `23503` (FOREIGN KEY), lalu dikirim 409.",
+      "Tidak ada baris yang terhapus: 404. Berhasil: 204 tanpa body.",
+    ],
+    status: "204 terhapus (tanpa body), 404 tidak ditemukan, 409 masih dipakai buku" },
 
   { group: "Customers", name: "Mengambil Semua Customer", method: "GET", path: "/customers?page=1&limit=10", file: "customers.go", flow: flow.list("customers"),
     desc: "Daftar customer.",
@@ -332,7 +404,8 @@ function curlFor(method, url, body, sentToken) {
   if (sentToken) c += " -H 'Authorization: Bearer " + sentToken + "'";
   else if (!["localhost", "127.0.0.1"].includes(location.hostname)) c += " -u admin";
   c += " " + location.origin + url;
-  if (body) c += " \\\n  -d '" + body.replace(/'/g, "'\\''") + "'";
+  if (body instanceof File) c += " \\\n  --data-binary @'" + body.name.replace(/'/g, "'\\''") + "'";
+  else if (body) c += " \\\n  -d '" + body.replace(/'/g, "'\\''") + "'";
   return c;
 }
 
@@ -341,7 +414,7 @@ async function send(ep, card) {
   const q = (sel) => card.querySelector(sel);
   const url = q(".url").value.trim();
   // Body dikirim apa adanya, termasuk JSON yang rusak, supaya error 400 bisa dicoba.
-  const body = ep.body ? q(".body").value : undefined;
+  const body = ep.body ? q(".body").value : ep.upload ? q(".upload").files[0] : undefined;
 
   // Daftar dan login selalu dikirim tanpa token.
   const sentToken = ["/auth/login", "/auth/register"].includes(url) ? "" : token;
@@ -351,7 +424,10 @@ async function send(ep, card) {
   const start = performance.now();
   try {
     const res = await fetch(url, { method: ep.method, body, headers });
-    const text = await res.text();
+    const isImage = (res.headers.get("Content-Type") || "").startsWith("image/");
+    const text = isImage ? "(gambar)" : await res.text();
+    q(".picture").hidden = !isImage;
+    if (isImage) q(".picture").src = URL.createObjectURL(await res.blob());
     if (res.ok && url === "/auth/login") token = JSON.parse(text).token;
     if (res.ok && url === "/auth/logout") token = "";
     q(".code").textContent = res.status + " " + res.statusText;
@@ -425,6 +501,12 @@ endpoints.forEach((ep, i) => {
     q(".body").value = JSON.stringify(ep.body, null, 2);
   } else {
     q(".body-wrap").remove();
+  }
+  if (ep.upload) {
+    q(".upload").id = id + "-upload";
+    q(".upload-label").htmlFor = id + "-upload";
+  } else {
+    q(".upload-wrap").remove();
   }
   q("form").onsubmit = (e) => { e.preventDefault(); send(ep, card); };
   $("sections").append(card);

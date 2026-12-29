@@ -80,7 +80,7 @@ Hanya isi binary:
 
 | Kalau mengubah | Yang dilakukan |
 |---|---|
-| `schema.sql` (tabel atau kolom baru) | Jalankan `psql ... -f schema.sql` di VPS **sebelum** deploy. Ini hanya bisa membuat tabel baru, tidak bisa mengubah tabel yang sudah ada |
+| `schema.sql` (tabel atau kolom baru) | Jalankan `psql ... -f schema.sql` di VPS **sebelum** deploy. Aman diulang: tabel dan kolom baru ditambahkan, data yang ada tidak dihapus |
 | `deploy/Caddyfile` | `scp` ke VPS, `caddy validate`, `sudo cp` ke `/etc/caddy/Caddyfile`, lalu `sudo systemctl reload caddy`. Jangan menimpa hash password dengan placeholder |
 | Env (`/etc/bookstore.env`) | Edit langsung di VPS, lalu `sudo systemctl restart bookstore` |
 | `deploy/bookstore.service` | `sudo cp` ke `/etc/systemd/system/`, `sudo systemctl daemon-reload`, lalu `sudo systemctl restart bookstore` |

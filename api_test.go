@@ -37,10 +37,11 @@ func setup(t *testing.T) (http.Handler, *pgxpool.Pool) {
 	}
 	t.Cleanup(db.Close)
 
-	_, err = db.Exec(context.Background(), "TRUNCATE users, books, customers RESTART IDENTITY CASCADE")
+	_, err = db.Exec(context.Background(), "TRUNCATE users, books, categories, customers RESTART IDENTITY CASCADE")
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Setenv("COVER_DIR", t.TempDir()) // cover hasil upload test ikut terhapus
 	secret := []byte("rahasia-khusus-test-minimal-32-karakter")
 	return checkToken(db, secret, newMux(db, secret)), db
 }

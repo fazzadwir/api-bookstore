@@ -82,7 +82,7 @@ func TestSwaggerSpecMatchesRoutes(t *testing.T) {
 	mux := newMux(nil, nil)
 	for r := range inSpec {
 		method, path, _ := strings.Cut(r, " ")
-		req := httptest.NewRequest(method, strings.ReplaceAll(path, "{id}", "1"), nil)
+		req := httptest.NewRequest(method, strings.NewReplacer("{id}", "1", "{file}", "a.png").Replace(path), nil)
 		if _, pattern := mux.Handler(req); pattern != r {
 			t.Errorf("%s dilayani oleh %q", r, pattern)
 		}

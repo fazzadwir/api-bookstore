@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Bookstore API",
-    "version": "1.2.0",
-    "description": "API untuk mengelola buku, customer, dan user toko.\n\n- Klik endpoint, lalu **Try it out** dan **Execute**. Request-nya benar-benar mengubah database.\n- Error dari endpoint selalu berbentuk `{\"error\": \"pesan\"}`. Alamat yang salah (404) dan metode yang salah (405) dibalas teks biasa.\n- Isi request paling besar 1 MB.\n- **Token login:** panggil `POST /auth/login`, dan tokennya otomatis terpasang di **Authorize**. Dengan token, staff hanya boleh membaca, sedangkan admin boleh mengubah data.\n- **Tanpa token:** di laptop semua endpoint terbuka. Di VPS, akun yang dipakai saat membuka halaman ini yang berlaku.\n- Pesanan belum ada di API, jadi belum tercantum di sini."
+    "version": "1.3.0",
+    "description": "API untuk mengelola buku, customer, dan user toko.\n\n- Klik endpoint, lalu **Try it out** dan **Execute**. Request-nya benar-benar mengubah database.\n- Error dari endpoint selalu berbentuk `{\"error\": \"pesan\"}`. Alamat yang salah (404) dan metode yang salah (405) dibalas teks biasa.\n- Isi request paling besar 1 MB, dan cover paling besar 2 MB.\n- **Token login:** panggil `POST /auth/login`, dan tokennya otomatis terpasang di **Authorize**. Dengan token, staff hanya boleh membaca, sedangkan admin boleh mengubah data.\n- **Tanpa token:** di laptop semua endpoint terbuka. Di VPS, akun yang dipakai saat membuka halaman ini yang berlaku.\n- Pesanan belum ada di API, jadi belum tercantum di sini."
   },
   "servers": [
     {
@@ -28,6 +28,10 @@
     {
       "name": "Books",
       "description": "Katalog buku"
+    },
+    {
+      "name": "Categories",
+      "description": "Kategori buku"
     },
     {
       "name": "Customers",
@@ -94,13 +98,59 @@
         ],
         "operationId": "listBook",
         "summary": "Mengambil semua buku",
-        "description": "Daftar buku, urut dari `id` terkecil.",
+        "description": "Daftar buku. Bisa dicari, difilter, dan diurutkan sekaligus. `meta.total` menghitung hasil setelah difilter.",
         "parameters": [
           {
             "$ref": "#/components/parameters/page"
           },
           {
             "$ref": "#/components/parameters/limit"
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Kata yang dicari di judul, penulis, atau ISBN.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category_id",
+            "in": "query",
+            "description": "Hanya buku di kategori ini.",
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Kosong berarti semua.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "published"
+              ]
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Urutan. Default `id`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "id",
+                "newest",
+                "title",
+                "price_asc",
+                "price_desc"
+              ],
+              "default": "id"
+            }
           }
         ],
         "responses": {
@@ -119,6 +169,19 @@
                       "author": "Andrea Hirata",
                       "price": 85000,
                       "stock": 24,
+                      "isbn": "",
+                      "publisher": "Bentang Pustaka",
+                      "published_year": 2005,
+                      "pages": 529,
+                      "language": "Indonesia",
+                      "description": "Sepuluh anak Belitung bersekolah di gedung yang hampir roboh, ditemani dua guru yang tidak mau menyerah. Cerita tentang persahabatan, mimpi, dan harga sebuah pendidikan.",
+                      "category": {
+                        "id": 1,
+                        "name": "Novel",
+                        "slug": "novel"
+                      },
+                      "status": "published",
+                      "cover_url": "/covers/laskar-pelangi.png",
                       "created_at": "2026-12-04T03:12:45.120391Z",
                       "updated_at": "2026-12-04T03:12:45.120391Z"
                     }
@@ -151,6 +214,24 @@
                     "value": {
                       "error": "limit harus bilangan bulat >= 1"
                     }
+                  },
+                  "category_id-3": {
+                    "summary": "category_id harus bilangan bulat positif",
+                    "value": {
+                      "error": "category_id harus bilangan bulat positif"
+                    }
+                  },
+                  "status-4": {
+                    "summary": "status harus draft atau published",
+                    "value": {
+                      "error": "status harus draft atau published"
+                    }
+                  },
+                  "sort-5": {
+                    "summary": "sort harus id, newest, title, price_asc, atau price_desc",
+                    "value": {
+                      "error": "sort harus id, newest, title, price_asc, atau price_desc"
+                    }
                   }
                 }
               }
@@ -170,7 +251,7 @@
         ],
         "operationId": "createBook",
         "summary": "Menambah buku",
-        "description": "Memasukkan buku baru ke katalog.",
+        "description": "Memasukkan buku baru ke katalog. Hanya `title` dan `author` yang wajib. Nomor ISBN di contoh hanya untuk latihan.\n\nCover diunggah terpisah setelah buku dibuat, lewat `PUT /books/{id}/cover`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -179,10 +260,18 @@
                 "$ref": "#/components/schemas/BookInput"
               },
               "example": {
-                "title": "Pulang",
-                "author": "Leila S. Chudori",
+                "title": "Gadis Kretek",
+                "author": "Ratih Kumala",
                 "price": 99000,
-                "stock": 10
+                "stock": 10,
+                "isbn": "978-0-306-40615-7",
+                "publisher": "Gramedia Pustaka Utama",
+                "published_year": 2012,
+                "pages": 275,
+                "language": "Indonesia",
+                "description": "Tiga bersaudara mencari perempuan dari masa lalu ayah mereka, sang pemilik pabrik kretek.",
+                "category_id": 2,
+                "status": "draft"
               }
             }
           }
@@ -197,10 +286,23 @@
                 },
                 "example": {
                   "id": 21,
-                  "title": "Pulang",
-                  "author": "Leila S. Chudori",
+                  "title": "Gadis Kretek",
+                  "author": "Ratih Kumala",
                   "price": 99000,
                   "stock": 10,
+                  "isbn": "9780306406157",
+                  "publisher": "Gramedia Pustaka Utama",
+                  "published_year": 2012,
+                  "pages": 275,
+                  "language": "Indonesia",
+                  "description": "Tiga bersaudara mencari perempuan dari masa lalu ayah mereka, sang pemilik pabrik kretek.",
+                  "category": {
+                    "id": 2,
+                    "name": "Fiksi Sejarah",
+                    "slug": "fiksi-sejarah"
+                  },
+                  "status": "draft",
+                  "cover_url": null,
                   "created_at": "2026-12-04T03:12:45.120391Z",
                   "updated_at": "2026-12-04T03:12:45.120391Z"
                 }
@@ -244,6 +346,42 @@
                     "value": {
                       "error": "body harus JSON yang valid"
                     }
+                  },
+                  "published_year-6": {
+                    "summary": "published_year harus antara 1000 dan tahun depan",
+                    "value": {
+                      "error": "published_year harus antara 1000 dan tahun depan"
+                    }
+                  },
+                  "pages-7": {
+                    "summary": "pages harus antara 1 dan 100000",
+                    "value": {
+                      "error": "pages harus antara 1 dan 100000"
+                    }
+                  },
+                  "description-8": {
+                    "summary": "description maksimal 5000 karakter",
+                    "value": {
+                      "error": "description maksimal 5000 karakter"
+                    }
+                  },
+                  "status-9": {
+                    "summary": "status harus draft atau published",
+                    "value": {
+                      "error": "status harus draft atau published"
+                    }
+                  },
+                  "isbn-10": {
+                    "summary": "isbn harus 10 atau 13 digit yang valid",
+                    "value": {
+                      "error": "isbn harus 10 atau 13 digit yang valid"
+                    }
+                  },
+                  "category_id-11": {
+                    "summary": "category_id tidak ditemukan",
+                    "value": {
+                      "error": "category_id tidak ditemukan"
+                    }
                   }
                 }
               }
@@ -254,6 +392,24 @@
           },
           "403": {
             "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "ISBN sudah dipakai buku lain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "isbn-1": {
+                    "summary": "isbn sudah dipakai buku lain",
+                    "value": {
+                      "error": "isbn sudah dipakai buku lain"
+                    }
+                  }
+                }
+              }
+            }
           },
           "500": {
             "$ref": "#/components/responses/ServerError"
@@ -288,6 +444,19 @@
                   "author": "Andrea Hirata",
                   "price": 85000,
                   "stock": 24,
+                  "isbn": "",
+                  "publisher": "Bentang Pustaka",
+                  "published_year": 2005,
+                  "pages": 529,
+                  "language": "Indonesia",
+                  "description": "Sepuluh anak Belitung bersekolah di gedung yang hampir roboh, ditemani dua guru yang tidak mau menyerah. Cerita tentang persahabatan, mimpi, dan harga sebuah pendidikan.",
+                  "category": {
+                    "id": 1,
+                    "name": "Novel",
+                    "slug": "novel"
+                  },
+                  "status": "published",
+                  "cover_url": "/covers/laskar-pelangi.png",
                   "created_at": "2026-12-04T03:12:45.120391Z",
                   "updated_at": "2026-12-04T03:12:45.120391Z"
                 }
@@ -344,7 +513,7 @@
         ],
         "operationId": "updateBook",
         "summary": "Mengubah buku",
-        "description": "Mengoreksi data, mengganti harga, atau menambah stok.\n\nKirim **semua** field. `price` atau `stock` yang tidak dikirim berubah menjadi 0.",
+        "description": "Mengoreksi data, mengganti harga, atau menambah stok.\n\n`title`, `author`, `price`, dan `stock` selalu dikirim: `price` atau `stock` yang tidak dikirim menjadi 0. Field lain yang tidak dikirim tidak berubah. Kirim `null` atau teks kosong untuk mengosongkannya.",
         "requestBody": {
           "required": true,
           "content": {
@@ -375,6 +544,19 @@
                   "author": "Andrea Hirata",
                   "price": 85000,
                   "stock": 25,
+                  "isbn": "",
+                  "publisher": "Bentang Pustaka",
+                  "published_year": 2005,
+                  "pages": 529,
+                  "language": "Indonesia",
+                  "description": "Sepuluh anak Belitung bersekolah di gedung yang hampir roboh, ditemani dua guru yang tidak mau menyerah. Cerita tentang persahabatan, mimpi, dan harga sebuah pendidikan.",
+                  "category": {
+                    "id": 1,
+                    "name": "Novel",
+                    "slug": "novel"
+                  },
+                  "status": "published",
+                  "cover_url": "/covers/laskar-pelangi.png",
                   "created_at": "2026-12-04T03:12:45.120391Z",
                   "updated_at": "2026-12-28T06:40:02.518204Z"
                 }
@@ -424,6 +606,42 @@
                     "value": {
                       "error": "body harus JSON yang valid"
                     }
+                  },
+                  "published_year-7": {
+                    "summary": "published_year harus antara 1000 dan tahun depan",
+                    "value": {
+                      "error": "published_year harus antara 1000 dan tahun depan"
+                    }
+                  },
+                  "pages-8": {
+                    "summary": "pages harus antara 1 dan 100000",
+                    "value": {
+                      "error": "pages harus antara 1 dan 100000"
+                    }
+                  },
+                  "description-9": {
+                    "summary": "description maksimal 5000 karakter",
+                    "value": {
+                      "error": "description maksimal 5000 karakter"
+                    }
+                  },
+                  "status-10": {
+                    "summary": "status harus draft atau published",
+                    "value": {
+                      "error": "status harus draft atau published"
+                    }
+                  },
+                  "isbn-11": {
+                    "summary": "isbn harus 10 atau 13 digit yang valid",
+                    "value": {
+                      "error": "isbn harus 10 atau 13 digit yang valid"
+                    }
+                  },
+                  "category_id-12": {
+                    "summary": "category_id tidak ditemukan",
+                    "value": {
+                      "error": "category_id tidak ditemukan"
+                    }
                   }
                 }
               }
@@ -453,6 +671,24 @@
               }
             }
           },
+          "409": {
+            "description": "ISBN sudah dipakai buku lain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "isbn-1": {
+                    "summary": "isbn sudah dipakai buku lain",
+                    "value": {
+                      "error": "isbn sudah dipakai buku lain"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "500": {
             "$ref": "#/components/responses/ServerError"
           }
@@ -464,7 +700,7 @@
         ],
         "operationId": "deleteBook",
         "summary": "Menghapus buku",
-        "description": "Menghapus buku dari katalog. Tidak bisa dibatalkan.",
+        "description": "Menghapus buku dan cover-nya dari katalog. Tidak bisa dibatalkan.",
         "responses": {
           "204": {
             "description": "Terhapus, tanpa isi."
@@ -505,6 +741,744 @@
                     "summary": "book not found",
                     "value": {
                       "error": "book not found"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/books/{id}/cover": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ],
+      "put": {
+        "tags": [
+          "Books"
+        ],
+        "operationId": "uploadCover",
+        "summary": "Mengunggah cover buku",
+        "description": "Body berisi file gambarnya langsung. JPEG atau PNG, maksimal 2 MB dan 4000 x 4000 piksel. Cover lama diganti.\n\nDengan curl: `curl -T cover.jpg http://localhost:8080/books/1/cover`",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Cover tersimpan. Alamatnya ada di `cover_url`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Book"
+                },
+                "example": {
+                  "id": 1,
+                  "title": "Laskar Pelangi",
+                  "author": "Andrea Hirata",
+                  "price": 85000,
+                  "stock": 24,
+                  "isbn": "",
+                  "publisher": "Bentang Pustaka",
+                  "published_year": 2005,
+                  "pages": 529,
+                  "language": "Indonesia",
+                  "description": "Sepuluh anak Belitung bersekolah di gedung yang hampir roboh, ditemani dua guru yang tidak mau menyerah. Cerita tentang persahabatan, mimpi, dan harga sebuah pendidikan.",
+                  "category": {
+                    "id": 1,
+                    "name": "Novel",
+                    "slug": "novel"
+                  },
+                  "status": "published",
+                  "cover_url": "/covers/3f9c1e7a5b2d4c6880e1a7d3f5b9c204.jpg",
+                  "created_at": "2026-12-04T03:12:45.120391Z",
+                  "updated_at": "2026-12-28T06:40:02.518204Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`id` tidak valid, atau gambarnya terlalu besar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "id-1": {
+                    "summary": "id harus bilangan bulat positif",
+                    "value": {
+                      "error": "id harus bilangan bulat positif"
+                    }
+                  },
+                  "cover-2": {
+                    "summary": "cover maksimal 4000 x 4000 piksel",
+                    "value": {
+                      "error": "cover maksimal 4000 x 4000 piksel"
+                    }
+                  },
+                  "upload-3": {
+                    "summary": "upload terputus",
+                    "value": {
+                      "error": "upload terputus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "book-1": {
+                    "summary": "book not found",
+                    "value": {
+                      "error": "book not found"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Ukuran file lebih dari 2 MB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "cover-1": {
+                    "summary": "cover maksimal 2 MB",
+                    "value": {
+                      "error": "cover maksimal 2 MB"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Isinya bukan gambar JPEG atau PNG.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "cover-1": {
+                    "summary": "cover harus gambar JPEG atau PNG",
+                    "value": {
+                      "error": "cover harus gambar JPEG atau PNG"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Books"
+        ],
+        "operationId": "deleteCover",
+        "summary": "Menghapus cover buku",
+        "description": "`cover_url` menjadi `null`. Buku yang belum punya cover juga dibalas 204.",
+        "responses": {
+          "204": {
+            "description": "Terhapus, tanpa isi."
+          },
+          "400": {
+            "description": "`id` tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "id-1": {
+                    "summary": "id harus bilangan bulat positif",
+                    "value": {
+                      "error": "id harus bilangan bulat positif"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "book-1": {
+                    "summary": "book not found",
+                    "value": {
+                      "error": "book not found"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/covers/{file}": {
+      "parameters": [
+        {
+          "name": "file",
+          "in": "path",
+          "required": true,
+          "description": "Nama file dari `cover_url`.",
+          "schema": {
+            "type": "string"
+          },
+          "example": "laskar-pelangi.png"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Books"
+        ],
+        "operationId": "getCover",
+        "summary": "Menampilkan gambar cover",
+        "description": "Terbuka tanpa login, supaya bisa dipakai di tag `<img>`.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Gambarnya.",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Tidak ada cover dengan nama itu.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "cover-1": {
+                    "summary": "cover not found",
+                    "value": {
+                      "error": "cover not found"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/categories": {
+      "get": {
+        "tags": [
+          "Categories"
+        ],
+        "operationId": "listCategory",
+        "summary": "Mengambil semua kategori",
+        "description": "Daftar kategori, urut dari `id` terkecil.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Satu halaman data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryList"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "id": 1,
+                      "name": "Novel",
+                      "slug": "novel",
+                      "created_at": "2026-12-04T03:12:45.120391Z",
+                      "updated_at": "2026-12-04T03:12:45.120391Z"
+                    }
+                  ],
+                  "meta": {
+                    "page": 1,
+                    "limit": 1,
+                    "total": 6
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parameter query tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "page-1": {
+                    "summary": "page harus bilangan bulat >= 1",
+                    "value": {
+                      "error": "page harus bilangan bulat >= 1"
+                    }
+                  },
+                  "limit-2": {
+                    "summary": "limit harus bilangan bulat >= 1",
+                    "value": {
+                      "error": "limit harus bilangan bulat >= 1"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Categories"
+        ],
+        "operationId": "createCategory",
+        "summary": "Menambah kategori",
+        "description": "Membuat kategori baru.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryInput"
+              },
+              "example": {
+                "name": "Komik"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Kategori baru.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Category"
+                },
+                "example": {
+                  "id": 7,
+                  "name": "Komik",
+                  "slug": "komik",
+                  "created_at": "2026-12-04T03:12:45.120391Z",
+                  "updated_at": "2026-12-04T03:12:45.120391Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Isian ditolak.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "name-1": {
+                    "summary": "name wajib diisi",
+                    "value": {
+                      "error": "name wajib diisi"
+                    }
+                  },
+                  "name-2": {
+                    "summary": "name maksimal 60 karakter",
+                    "value": {
+                      "error": "name maksimal 60 karakter"
+                    }
+                  },
+                  "name-3": {
+                    "summary": "name harus memuat huruf atau angka",
+                    "value": {
+                      "error": "name harus memuat huruf atau angka"
+                    }
+                  },
+                  "body-4": {
+                    "summary": "body harus JSON yang valid",
+                    "value": {
+                      "error": "body harus JSON yang valid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "Nama sudah dipakai kategori lain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "kategori-1": {
+                    "summary": "kategori sudah ada",
+                    "value": {
+                      "error": "kategori sudah ada"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/categories/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Categories"
+        ],
+        "operationId": "getCategory",
+        "summary": "Mengambil satu kategori",
+        "description": "Data satu kategori.",
+        "responses": {
+          "200": {
+            "description": "Data ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Category"
+                },
+                "example": {
+                  "id": 1,
+                  "name": "Novel",
+                  "slug": "novel",
+                  "created_at": "2026-12-04T03:12:45.120391Z",
+                  "updated_at": "2026-12-04T03:12:45.120391Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`id` tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "id-1": {
+                    "summary": "id harus bilangan bulat positif",
+                    "value": {
+                      "error": "id harus bilangan bulat positif"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "category-1": {
+                    "summary": "category not found",
+                    "value": {
+                      "error": "category not found"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Categories"
+        ],
+        "operationId": "updateCategory",
+        "summary": "Mengubah kategori",
+        "description": "Mengganti nama. `slug` ikut berubah.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryInput"
+              },
+              "example": {
+                "name": "Novel Indonesia"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Data terbaru.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Category"
+                },
+                "example": {
+                  "id": 1,
+                  "name": "Novel Indonesia",
+                  "slug": "novel-indonesia",
+                  "created_at": "2026-12-04T03:12:45.120391Z",
+                  "updated_at": "2026-12-28T06:40:02.518204Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`id` atau isian ditolak.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "id-1": {
+                    "summary": "id harus bilangan bulat positif",
+                    "value": {
+                      "error": "id harus bilangan bulat positif"
+                    }
+                  },
+                  "name-2": {
+                    "summary": "name wajib diisi",
+                    "value": {
+                      "error": "name wajib diisi"
+                    }
+                  },
+                  "name-3": {
+                    "summary": "name maksimal 60 karakter",
+                    "value": {
+                      "error": "name maksimal 60 karakter"
+                    }
+                  },
+                  "name-4": {
+                    "summary": "name harus memuat huruf atau angka",
+                    "value": {
+                      "error": "name harus memuat huruf atau angka"
+                    }
+                  },
+                  "body-5": {
+                    "summary": "body harus JSON yang valid",
+                    "value": {
+                      "error": "body harus JSON yang valid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "category-1": {
+                    "summary": "category not found",
+                    "value": {
+                      "error": "category not found"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Nama sudah dipakai kategori lain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "kategori-1": {
+                    "summary": "kategori sudah ada",
+                    "value": {
+                      "error": "kategori sudah ada"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Categories"
+        ],
+        "operationId": "deleteCategory",
+        "summary": "Menghapus kategori",
+        "description": "Hanya bisa kalau tidak ada buku di dalamnya.",
+        "responses": {
+          "204": {
+            "description": "Terhapus, tanpa isi."
+          },
+          "400": {
+            "description": "`id` tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "id-1": {
+                    "summary": "id harus bilangan bulat positif",
+                    "value": {
+                      "error": "id harus bilangan bulat positif"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "category-1": {
+                    "summary": "category not found",
+                    "value": {
+                      "error": "category not found"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Masih ada buku di kategori ini.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "kategori-1": {
+                    "summary": "kategori masih dipakai buku",
+                    "value": {
+                      "error": "kategori masih dipakai buku"
                     }
                   }
                 }
@@ -1954,7 +2928,7 @@
         ],
         "operationId": "postReset",
         "summary": "Mengembalikan data contoh",
-        "description": "**Menghapus semua data**, lalu mengisi ulang 20 buku, 12 customer, dan 5 user. Nomor `id` mulai lagi dari 1, dan semua token login hangus. Di VPS memakai akun server `admin`, bukan token.",
+        "description": "**Menghapus semua data**, lalu mengisi ulang 20 buku, 6 kategori, 12 customer, dan 5 user. Cover hasil upload ikut terhapus. Nomor `id` mulai lagi dari 1, dan semua token login hangus. Di VPS memakai akun server `admin`, bukan token.",
         "security": [],
         "responses": {
           "200": {
@@ -2140,6 +3114,15 @@
           "author",
           "price",
           "stock",
+          "isbn",
+          "publisher",
+          "published_year",
+          "pages",
+          "language",
+          "description",
+          "category",
+          "status",
+          "cover_url",
           "created_at",
           "updated_at"
         ],
@@ -2162,6 +3145,49 @@
           },
           "stock": {
             "type": "integer"
+          },
+          "isbn": {
+            "type": "string",
+            "description": "Tanpa tanda hubung. Kosong berarti belum diisi."
+          },
+          "publisher": {
+            "type": "string"
+          },
+          "published_year": {
+            "type": "integer",
+            "nullable": true
+          },
+          "pages": {
+            "type": "integer",
+            "nullable": true
+          },
+          "language": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "category": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BookCategory"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published"
+            ],
+            "description": "`draft`: belum tampil untuk pembeli."
+          },
+          "cover_url": {
+            "type": "string",
+            "nullable": true,
+            "description": "Alamat gambar di server yang sama. `null` berarti belum ada cover."
           },
           "created_at": {
             "type": "string",
@@ -2202,6 +3228,55 @@
             "minimum": 0,
             "default": 0,
             "description": "Kalau tidak dikirim, menjadi 0."
+          },
+          "isbn": {
+            "type": "string",
+            "nullable": true,
+            "description": "10 atau 13 digit, boleh dengan tanda hubung. Tidak boleh kembar. Tidak dikirim berarti tidak berubah."
+          },
+          "publisher": {
+            "type": "string",
+            "nullable": true,
+            "description": "Opsional. Tidak dikirim berarti tidak berubah."
+          },
+          "published_year": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1000,
+            "description": "Paling jauh tahun depan. Tidak dikirim berarti tidak berubah."
+          },
+          "pages": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 100000,
+            "description": "Jumlah halaman. Tidak dikirim berarti tidak berubah."
+          },
+          "language": {
+            "type": "string",
+            "nullable": true,
+            "description": "Opsional. Tidak dikirim berarti tidak berubah."
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 5000,
+            "description": "Opsional. Tidak dikirim berarti tidak berubah."
+          },
+          "category_id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "nullable": true,
+            "description": "Nomor dari `GET /categories`. `null` melepas kategorinya. Tidak dikirim berarti tidak berubah."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published"
+            ],
+            "description": "Buku baru menjadi `published` kalau tidak dikirim."
           }
         }
       },
@@ -2502,6 +3577,93 @@
           },
           "user": {
             "$ref": "#/components/schemas/User"
+          }
+        }
+      },
+      "BookCategory": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "slug"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "readOnly": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          }
+        }
+      },
+      "Category": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "readOnly": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string",
+            "description": "Dibuat server dari `name`."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CategoryInput": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "Wajib. Tidak boleh sama dengan kategori lain, huruf besar kecil dianggap sama."
+          }
+        }
+      },
+      "CategoryList": {
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Category"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
           }
         }
       }

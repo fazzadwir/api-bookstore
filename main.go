@@ -120,6 +120,8 @@ func newMux(db *pgxpool.Pool, secret []byte) *http.ServeMux {
 	registerSwaggerRoute(mux) // Swagger UI di /swagger/
 
 	registerBookRoutes(mux, db)
+	registerCategoryRoutes(mux, db)
+	registerCoverRoutes(mux, db)
 	registerCustomerRoutes(mux, db)
 	registerUserRoutes(mux, db)
 	registerAuthRoutes(mux, db, secret)

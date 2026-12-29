@@ -18,6 +18,10 @@ EnvironmentFile=/etc/bookstore.env
 Restart=on-failure
 RestartSec=3
 
+# Folder cover buku: /var/lib/bookstore/covers, dibuat systemd dan boleh ditulis service ini.
+StateDirectory=bookstore/covers
+Environment=COVER_DIR=/var/lib/bookstore/covers
+
 # Hardening dasar: service tidak bisa menulis ke sistem dan tidak bisa naik hak akses.
 NoNewPrivileges=true
 ProtectSystem=strict

@@ -96,6 +96,25 @@ func isUniqueViolation(err error) bool {
 	return errors.As(err, &pgErr) && pgErr.Code == "23505"
 }
 
+// isForeignKeyViolation bernilai true bila data yang dirujuk tidak ada, atau masih dipakai data lain.
+func isForeignKeyViolation(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23503"
+}
+
+// Optional membedakan field JSON yang tidak dikirim (Set = false) dari yang dikirim null
+// (Set = true, Value = nil). Struct biasa tidak bisa membedakan keduanya.
+type Optional[T any] struct {
+	Set   bool
+	Value *T
+}
+
+// UnmarshalJSON hanya dipanggil bila field-nya ada di body.
+func (o *Optional[T]) UnmarshalJSON(b []byte) error {
+	o.Set = true
+	return json.Unmarshal(b, &o.Value)
+}
+
 // validEmail sengaja dibuat sederhana: cukup ada "@" di tengah.
 func validEmail(s string) bool {
 	i := strings.Index(s, "@")

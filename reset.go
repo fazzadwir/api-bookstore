@@ -39,7 +39,7 @@ func registerResetRoute(mux *http.ServeMux, db *pgxpool.Pool) {
 		defer tx.Rollback(r.Context()) // tidak berpengaruh bila Commit sudah berhasil
 
 		// RESTART IDENTITY: id dimulai lagi dari 1. CASCADE: ikut kosongkan tabel yang merujuk ke sini.
-		if _, err := tx.Exec(r.Context(), "TRUNCATE users, books, customers RESTART IDENTITY CASCADE"); err != nil {
+		if _, err := tx.Exec(r.Context(), "TRUNCATE users, books, categories, customers RESTART IDENTITY CASCADE"); err != nil {
 			serverError(w, err)
 			return
 		}
@@ -52,6 +52,8 @@ func registerResetRoute(mux *http.ServeMux, db *pgxpool.Pool) {
 			serverError(w, err)
 			return
 		}
+
+		removeAllCovers() // cover hasil upload tidak dipakai lagi
 
 		writeJSON(w, http.StatusOK, map[string]string{"status": "data dikembalikan ke seed"})
 	})

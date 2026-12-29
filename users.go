@@ -1,7 +1,7 @@
 package main
 
 // CRUD user (staf toko). Pendaftaran sendiri, login, dan persetujuan akun ada di auth.go.
-// Polanya sama dengan books.go, ditambah dua hal:
+// Polanya sama dengan customers.go, ditambah dua hal:
 //   1. password disimpan sebagai hash bcrypt, tidak pernah dikirim balik ke client
 //   2. email unik: dicek oleh constraint UNIQUE di database, lalu diubah jadi 409
 
