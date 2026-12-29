@@ -11,7 +11,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -55,13 +54,16 @@ type BookCategory struct {
 
 // BookInput adalah data yang dikirim client saat create dan update.
 //
-// Empat field pertama selalu dipakai. Field Optional yang tidak dikirim dibiarkan seperti semula,
-// jadi client lama yang hanya mengenal empat field itu tidak menghapus deskripsi atau kategori.
+// Tiga field pertama selalu dipakai. Field Optional yang tidak dikirim dibiarkan seperti semula, jadi
+// client yang tidak mengenal deskripsi atau kategori tidak menghapusnya.
 type BookInput struct {
 	Title  string `json:"title"`
 	Author string `json:"author"`
 	Price  int64  `json:"price"`
-	Stock  int    `json:"stock"`
+
+	// Stok tidak ikut diubah bila tidak dikirim. Form edit bisa terbuka lama, dan mengirim balik angka
+	// yang dilihat saat dibuka akan menghapus pengurangan stok dari pesanan yang masuk sementara itu.
+	Stock Optional[int] `json:"stock"`
 
 	ISBN          Optional[string] `json:"isbn"`
 	Publisher     Optional[string] `json:"publisher"`
@@ -78,7 +80,9 @@ func (in *BookInput) apply(b *Book) error {
 	b.Title = trimText(in.Title)
 	b.Author = trimText(in.Author)
 	b.Price = in.Price
-	b.Stock = in.Stock
+	if in.Stock.Value != nil {
+		b.Stock = *in.Stock.Value
+	}
 
 	setText := func(dst *string, o Optional[string]) {
 		if !o.Set {
@@ -110,6 +114,14 @@ func (in *BookInput) apply(b *Book) error {
 		return errors.New("title wajib diisi")
 	case b.Author == "":
 		return errors.New("author wajib diisi")
+	case tooLong(b.Title, maxTitle):
+		return errors.New("title maksimal 200 karakter")
+	case tooLong(b.Author, maxTitle):
+		return errors.New("author maksimal 200 karakter")
+	case tooLong(b.Publisher, maxTitle):
+		return errors.New("publisher maksimal 200 karakter")
+	case tooLong(b.Language, 50):
+		return errors.New("language maksimal 50 karakter")
 	case b.Price < 0:
 		return errors.New("price tidak boleh negatif")
 	case b.Price > maxPrice:
@@ -122,7 +134,7 @@ func (in *BookInput) apply(b *Book) error {
 		return errors.New("published_year harus antara 1000 dan tahun depan")
 	case b.Pages != nil && (*b.Pages < 1 || *b.Pages > 100_000):
 		return errors.New("pages harus antara 1 dan 100000")
-	case utf8.RuneCountInString(b.Description) > 5000:
+	case tooLong(b.Description, 5000):
 		return errors.New("description maksimal 5000 karakter")
 	case b.Status != "draft" && b.Status != "published":
 		return errors.New("status harus draft atau published")

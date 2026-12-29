@@ -17,7 +17,6 @@ import (
 	"net/http"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -68,11 +67,11 @@ func (in *ProfileInput) validate() error {
 	switch {
 	case in.Name == "":
 		return errors.New("name wajib diisi")
-	case utf8.RuneCountInString(in.Name) > 100:
+	case tooLong(in.Name, maxName):
 		return errors.New("name maksimal 100 karakter")
 	case in.Phone != "" && !validPhone(in.Phone):
 		return errors.New("phone harus 8 sampai 15 angka")
-	case utf8.RuneCountInString(in.Address) > 500:
+	case tooLong(in.Address, maxAddress):
 		return errors.New("address maksimal 500 karakter")
 	}
 	return nil
@@ -90,7 +89,7 @@ func validPhone(s string) bool {
 			return false
 		}
 	}
-	return digits >= 8 && digits <= 15 && len(s) <= 25
+	return digits >= 8 && digits <= 15 && len(s) <= maxPhone
 }
 
 type AccountRegister struct {

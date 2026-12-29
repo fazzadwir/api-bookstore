@@ -120,6 +120,7 @@ func TestAccountRace(t *testing.T) {
 		c, _ := doAs(t, api, token, "PUT", "/store/me/password", fmt.Sprintf(`{"current_password":"rahasia123","new_password":"passwordbaru%d"}`, i))
 		return c
 	})
+	api = newAPI(db) // hitungan gagalnya kosong lagi, supaya percobaan di bawah tidak terkunci
 	works, current := 0, ""
 	for i := range 4 {
 		pw := fmt.Sprintf("passwordbaru%d", i)

@@ -15,3 +15,13 @@ Isian dari client SHALL tidak pernah menyebabkan `500`. Isian yang tidak bisa di
 
 ### Requirement: Token setelah reset
 `POST /reset` SHALL membuat semua token yang dibuat sebelumnya tidak berlaku.
+
+### Requirement: Selalu ada admin
+Sistem SHALL membalas `409` untuk `DELETE /users/{id}`, atau `PUT /users/{id}` dengan role `staff`, bila user itu satu-satunya admin.
+
+#### Scenario: Dua admin saling menghapus
+- **WHEN** dua admin terakhir dihapus bersamaan
+- **THEN** satu berhasil, dan yang lain dibalas `409`
+
+### Requirement: Stok saat mengedit buku
+`PUT /books/{id}` tanpa `stock` SHALL tidak mengubah stok.

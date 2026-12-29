@@ -12,6 +12,9 @@ Semua endpoint diuji dengan isian di luar kebiasaan. Beberapa di antaranya dibal
 - Teks lain setelah JSON dibalas `400`.
 - Gambar yang terpotong tidak bisa menjadi cover (`415`).
 - Reset tidak bertabrakan dengan pesanan yang sedang disimpan, dan semua token lama hangus.
+- Admin terakhir tidak bisa dihapus atau dijadikan staff (`409`).
+- Nama maksimal 100 karakter, judul, penulis, dan penerbit 200, telepon 25, dan alamat 500.
+- `stock` yang tidak dikirim di `PUT /books/{id}` tidak berubah.
 - Setiap balasan di test dicocokkan dengan `openapi.json`.
 
 ## Capabilities
@@ -23,4 +26,4 @@ Semua endpoint diuji dengan isian di luar kebiasaan. Beberapa di antaranya dibal
 ## Impact
 
 - Tidak ada perubahan database dan bentuk response. Yang berubah hanya balasan untuk isian yang salah.
-- Belum diputuskan: larangan menghapus admin terakhir, batas panjang teks, dan stok yang tertimpa saat buku diedit.
+- UI lama yang selalu mengirim `stock` saat mengedit buku tetap jalan, tetapi masih bisa menimpa stok. UI baru mengirimnya hanya kalau diubah.

@@ -116,6 +116,7 @@ func TestTokenRoles(t *testing.T) {
 	expectAs(t, h, admin, "PUT", "/books/1", buku, 200)
 	expectAs(t, h, admin, "DELETE", "/books/1", "", 204)
 
+	expect(t, h, "POST", "/users", `{"name":"Eko","email":"eko@toko.id","password":"rahasia123","role":"admin"}`, 201)
 	// Role dibaca dari database, jadi penurunan role berlaku tanpa login ulang.
 	expect(t, h, "PUT", "/users/1", `{"name":"Andi","email":"andi@toko.id","role":"staff"}`, 200)
 	expectAs(t, h, admin, "POST", "/books", buku, 403)

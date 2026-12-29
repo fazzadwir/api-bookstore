@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Bookstore API",
-    "version": "1.7.0",
+    "version": "1.8.0",
     "description": "API untuk mengelola toko buku: back office untuk staf, dan etalase beserta akun untuk pembeli.\n\n- Klik endpoint, lalu **Try it out** dan **Execute**. Request-nya benar-benar mengubah database.\n- Error dari endpoint selalu berbentuk `{\"error\": \"pesan\"}`. Alamat yang salah (404) dan metode yang salah (405) dibalas teks biasa.\n- Isi request paling besar 1 MB, dan cover paling besar 2 MB.\n- **Login dulu:** panggil `POST /auth/login`, dan tokennya otomatis terpasang di **Authorize**. Tanpa token, endpoint back office dibalas 401. Staff hanya boleh membaca, sedangkan admin boleh mengubah data.\n- **Akun contoh:** di laptop, `andi@toko.id` (admin) dan `budi@toko.id` (staff) memakai password `rahasia123`. Di server password-nya berbeda, tanyakan ke pemilik server.\n- **Akun pembeli terpisah:** login lewat `POST /store/auth/login`, lalu tokennya hanya berlaku di `/store/me` dan sekitarnya. Token staf ditolak di sana, dan token pembeli ditolak di back office. Akun contoh: `siti@mail.com`, password-nya sama dengan akun contoh staf.\n- **Terbuka tanpa login:** buku dan kategori di `/store`, gambar cover, daftar, dan login.\n- **Pesanan:** pembeli memesan lewat `POST /store/orders`, lalu admin memprosesnya lewat `PUT /orders/{id}/status`. Pembayarannya disimulasikan: `diproses` berarti uangnya sudah diterima."
   },
   "servers": [
@@ -416,6 +416,30 @@
                     "value": {
                       "error": "stock maksimal 1000000000"
                     }
+                  },
+                  "title-14": {
+                    "summary": "title maksimal 200 karakter",
+                    "value": {
+                      "error": "title maksimal 200 karakter"
+                    }
+                  },
+                  "author-15": {
+                    "summary": "author maksimal 200 karakter",
+                    "value": {
+                      "error": "author maksimal 200 karakter"
+                    }
+                  },
+                  "publisher-16": {
+                    "summary": "publisher maksimal 200 karakter",
+                    "value": {
+                      "error": "publisher maksimal 200 karakter"
+                    }
+                  },
+                  "language-17": {
+                    "summary": "language maksimal 50 karakter",
+                    "value": {
+                      "error": "language maksimal 50 karakter"
+                    }
                   }
                 }
               }
@@ -547,7 +571,7 @@
         ],
         "operationId": "updateBook",
         "summary": "Mengubah buku",
-        "description": "Mengoreksi data, mengganti harga, atau menambah stok.\n\n`title`, `author`, `price`, dan `stock` selalu dikirim: `price` atau `stock` yang tidak dikirim menjadi 0. Field lain yang tidak dikirim tidak berubah. Kirim `null` atau teks kosong untuk mengosongkannya.",
+        "description": "Mengoreksi data, mengganti harga, atau menambah stok.\n\n`title`, `author`, dan `price` selalu dikirim: `price` yang tidak dikirim menjadi 0. Field lain yang tidak dikirim tidak berubah, termasuk `stock`. Kirim `null` atau teks kosong untuk mengosongkannya.\n\nDi form edit, kirim `stock` hanya kalau admin mengubahnya. Kalau tidak, pesanan yang masuk selagi form dibuka bisa hilang dari hitungan stok.",
         "requestBody": {
           "required": true,
           "content": {
@@ -558,8 +582,7 @@
               "example": {
                 "title": "Laskar Pelangi",
                 "author": "Andrea Hirata",
-                "price": 85000,
-                "stock": 25
+                "price": 90000
               }
             }
           }
@@ -576,8 +599,8 @@
                   "id": 1,
                   "title": "Laskar Pelangi",
                   "author": "Andrea Hirata",
-                  "price": 85000,
-                  "stock": 25,
+                  "price": 90000,
+                  "stock": 24,
                   "isbn": "",
                   "publisher": "Bentang Pustaka",
                   "published_year": 2005,
@@ -687,6 +710,30 @@
                     "summary": "stock maksimal 1000000000",
                     "value": {
                       "error": "stock maksimal 1000000000"
+                    }
+                  },
+                  "title-15": {
+                    "summary": "title maksimal 200 karakter",
+                    "value": {
+                      "error": "title maksimal 200 karakter"
+                    }
+                  },
+                  "author-16": {
+                    "summary": "author maksimal 200 karakter",
+                    "value": {
+                      "error": "author maksimal 200 karakter"
+                    }
+                  },
+                  "publisher-17": {
+                    "summary": "publisher maksimal 200 karakter",
+                    "value": {
+                      "error": "publisher maksimal 200 karakter"
+                    }
+                  },
+                  "language-18": {
+                    "summary": "language maksimal 50 karakter",
+                    "value": {
+                      "error": "language maksimal 50 karakter"
                     }
                   }
                 }
@@ -2097,6 +2144,24 @@
                     "value": {
                       "error": "body harus JSON yang valid"
                     }
+                  },
+                  "name-4": {
+                    "summary": "name maksimal 100 karakter",
+                    "value": {
+                      "error": "name maksimal 100 karakter"
+                    }
+                  },
+                  "phone-5": {
+                    "summary": "phone maksimal 25 karakter",
+                    "value": {
+                      "error": "phone maksimal 25 karakter"
+                    }
+                  },
+                  "address-6": {
+                    "summary": "address maksimal 500 karakter",
+                    "value": {
+                      "error": "address maksimal 500 karakter"
+                    }
                   }
                 }
               }
@@ -2272,6 +2337,24 @@
                     "summary": "email wajib diisi, karena customer ini punya akun",
                     "value": {
                       "error": "email wajib diisi, karena customer ini punya akun"
+                    }
+                  },
+                  "name-6": {
+                    "summary": "name maksimal 100 karakter",
+                    "value": {
+                      "error": "name maksimal 100 karakter"
+                    }
+                  },
+                  "phone-7": {
+                    "summary": "phone maksimal 25 karakter",
+                    "value": {
+                      "error": "phone maksimal 25 karakter"
+                    }
+                  },
+                  "address-8": {
+                    "summary": "address maksimal 500 karakter",
+                    "value": {
+                      "error": "address maksimal 500 karakter"
                     }
                   }
                 }
@@ -2575,6 +2658,12 @@
                     "value": {
                       "error": "body harus JSON yang valid"
                     }
+                  },
+                  "name-8": {
+                    "summary": "name maksimal 100 karakter",
+                    "value": {
+                      "error": "name maksimal 100 karakter"
+                    }
                   }
                 }
               }
@@ -2776,6 +2865,12 @@
                     "value": {
                       "error": "body harus JSON yang valid"
                     }
+                  },
+                  "name-8": {
+                    "summary": "name maksimal 100 karakter",
+                    "value": {
+                      "error": "name maksimal 100 karakter"
+                    }
                   }
                 }
               }
@@ -2806,7 +2901,7 @@
             }
           },
           "409": {
-            "description": "Email sudah dipakai user lain.",
+            "description": "Email sudah dipakai, atau user ini admin terakhir.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2817,6 +2912,12 @@
                     "summary": "email sudah dipakai",
                     "value": {
                       "error": "email sudah dipakai"
+                    }
+                  },
+                  "harus-2": {
+                    "summary": "harus ada minimal satu admin",
+                    "value": {
+                      "error": "harus ada minimal satu admin"
                     }
                   }
                 }
@@ -2875,6 +2976,24 @@
                     "summary": "user not found",
                     "value": {
                       "error": "user not found"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "User ini admin terakhir.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "harus-1": {
+                    "summary": "harus ada minimal satu admin",
+                    "value": {
+                      "error": "harus ada minimal satu admin"
                     }
                   }
                 }
@@ -2972,6 +3091,12 @@
                     "summary": "body harus JSON yang valid",
                     "value": {
                       "error": "body harus JSON yang valid"
+                    }
+                  },
+                  "name-7": {
+                    "summary": "name maksimal 100 karakter",
+                    "value": {
+                      "error": "name maksimal 100 karakter"
                     }
                   }
                 }
@@ -4970,12 +5095,14 @@
           "title": {
             "type": "string",
             "description": "Wajib. Spasi di ujung dibuang.",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 200
           },
           "author": {
             "type": "string",
             "description": "Wajib. Spasi di ujung dibuang.",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 200
           },
           "price": {
             "type": "integer",
@@ -4988,8 +5115,7 @@
           "stock": {
             "type": "integer",
             "minimum": 0,
-            "default": 0,
-            "description": "Kalau tidak dikirim, menjadi 0.",
+            "description": "Kalau tidak dikirim: 0 untuk buku baru, dan tidak berubah saat mengedit. Di form edit, kirim hanya kalau stoknya memang diubah.",
             "maximum": 1000000000
           },
           "isbn": {
@@ -5000,7 +5126,8 @@
           "publisher": {
             "type": "string",
             "nullable": true,
-            "description": "Opsional. Tidak dikirim berarti tidak berubah."
+            "description": "Opsional. Tidak dikirim berarti tidak berubah.",
+            "maxLength": 200
           },
           "published_year": {
             "type": "integer",
@@ -5018,7 +5145,8 @@
           "language": {
             "type": "string",
             "nullable": true,
-            "description": "Opsional. Tidak dikirim berarti tidak berubah."
+            "description": "Opsional. Tidak dikirim berarti tidak berubah.",
+            "maxLength": 50
           },
           "description": {
             "type": "string",
@@ -5116,7 +5244,8 @@
           "name": {
             "type": "string",
             "description": "Wajib.",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 100
           },
           "email": {
             "type": "string",
@@ -5127,12 +5256,14 @@
           "phone": {
             "type": "string",
             "default": "",
-            "description": "Opsional."
+            "description": "Opsional.",
+            "maxLength": 25
           },
           "address": {
             "type": "string",
             "default": "",
-            "description": "Opsional."
+            "description": "Opsional.",
+            "maxLength": 500
           }
         }
       },
@@ -5206,7 +5337,8 @@
           "name": {
             "type": "string",
             "description": "Wajib.",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 100
           },
           "email": {
             "type": "string",
@@ -5240,7 +5372,8 @@
           "name": {
             "type": "string",
             "description": "Wajib.",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 100
           },
           "email": {
             "type": "string",
@@ -5291,7 +5424,8 @@
         "properties": {
           "name": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 100
           },
           "email": {
             "type": "string",

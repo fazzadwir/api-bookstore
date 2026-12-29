@@ -188,15 +188,22 @@ func TestBookEditedTogether(t *testing.T) {
 	}
 }
 
-// B2: menunggu keputusan aturan. PUT /books mengirim stok yang dilihat admin saat membuka form.
+// B2: stok yang tidak dikirim tidak berubah, jadi pesanan yang masuk selagi form edit dibuka tidak hilang.
 func TestStockNotOverwritten(t *testing.T) {
-	t.Skip("aturannya belum diputuskan")
 	admin, api, _, buyer := setupShop(t)
-	seen := stock(t, admin, "1")
 	expectAs(t, api, buyer, "POST", "/store/orders", `{"items":[{"book_id":1,"quantity":2}]}`, 201)
-	expect(t, admin, "PUT", "/books/1", fmt.Sprintf(`{"title":"Judul baru","author":"Tere Liye","price":99000,"stock":%d}`, seen), 200)
-	if got := stock(t, admin, "1"); got != seen-2 {
-		t.Errorf("stok = %d, want %d", got, seen-2)
+	for _, stockField := range []string{"", `,"stock":null`} {
+		b := decode[Book](t, expect(t, admin, "PUT", "/books/1", `{"title":"Judul baru","author":"Tere Liye","price":99000`+stockField+`}`, 200))
+		if b.Stock != 3 || b.Title != "Judul baru" {
+			t.Errorf("setelah edit judul: %+v", b)
+		}
+	}
+	expect(t, admin, "PUT", "/books/1", `{"title":"Judul baru","author":"Tere Liye","price":99000,"stock":0}`, 200)
+	if got := stock(t, admin, "1"); got != 0 {
+		t.Errorf("stok = %d, want 0", got)
+	}
+	if b := decode[Book](t, expect(t, admin, "POST", "/books", `{"title":"Baru","author":"A"}`, 201)); b.Stock != 0 {
+		t.Errorf("stok buku baru = %d", b.Stock)
 	}
 }
 
@@ -397,33 +404,75 @@ func TestOrderAdminEdges(t *testing.T) {
 	}
 }
 
-// A1, A2: menunggu keputusan aturan. Tanpa admin, tidak ada lagi yang bisa mengubah data.
+// A1, A2: selalu ada minimal satu admin.
 func TestLastAdmin(t *testing.T) {
-	t.Skip("aturannya belum diputuskan")
-	h, db := setup(t)
+	h, _ := setup(t)
 	expect(t, h, "POST", "/users", andi, 201)
 	expect(t, h, "POST", "/users", budi, 201)
-	token := login(t, h, "andi@toko.id", "rahasia123")
-	demote, _ := doAs(t, h, token, "PUT", "/users/1", `{"name":"Andi","email":"andi@toko.id","role":"staff"}`)
-	db.Exec(context.Background(), "UPDATE users SET role = 'admin' WHERE id = 1")
-	remove, _ := doAs(t, h, token, "DELETE", "/users/1", "")
-	if demote != 409 || remove != 409 {
-		t.Errorf("menurunkan = %d, menghapus = %d, want 409", demote, remove)
+	const toStaff = `{"name":"Andi","email":"andi@toko.id","role":"staff"}`
+	for _, body := range []string{expect(t, h, "PUT", "/users/1", toStaff, 409), expect(t, h, "DELETE", "/users/1", "", 409)} {
+		if !strings.Contains(body, lastAdminMessage) {
+			t.Errorf("body = %s", body)
+		}
+	}
+	expect(t, h, "PUT", "/users/1", `{"name":"Andi P","email":"andi@toko.id","role":"admin"}`, 200) // ganti nama tetap boleh
+	expect(t, h, "DELETE", "/users/2", "", 204)                                                     // staff boleh dihapus
+	expect(t, h, "DELETE", "/users/99", "", 404)
+	expect(t, h, "PUT", "/users/99", `{"name":"X","email":"x@y.z","role":"staff"}`, 404)
+
+	// Setelah ada admin lain, admin pertama boleh diturunkan, dan admin kedua menjadi yang terakhir.
+	expect(t, h, "POST", "/users", `{"name":"Eko","email":"eko@toko.id","password":"rahasia123","role":"admin"}`, 201)
+	expect(t, h, "PUT", "/users/1", toStaff, 200)
+	expect(t, h, "DELETE", "/users/3", "", 409)
+}
+
+// Dua admin saling menghapus, atau saling menurunkan, di saat yang sama.
+func TestLastAdminRace(t *testing.T) {
+	h, db := setup(t)
+	for range 10 {
+		if _, err := db.Exec(context.Background(), `TRUNCATE users RESTART IDENTITY CASCADE`); err != nil {
+			t.Fatal(err)
+		}
+		expect(t, h, "POST", "/users", andi, 201)
+		expect(t, h, "POST", "/users", strings.Replace(budi, "staff", "admin", 1), 201)
+		got := together(2, func(i int) int {
+			if i == 0 {
+				c, _ := do(t, h, "DELETE", "/users/1", "")
+				return c
+			}
+			c, _ := do(t, h, "PUT", "/users/2", budi)
+			return c
+		})
+		if got[409] != 1 || got[200]+got[204] != 1 {
+			t.Errorf("hasil = %v", got)
+		}
 	}
 }
 
-// U6: menunggu keputusan aturan. Nama dan judul belum punya batas panjang.
-func TestVeryLongText(t *testing.T) {
-	t.Skip("aturannya belum diputuskan")
+// U6: batas panjang teks, dihitung per karakter.
+func TestTextLimits(t *testing.T) {
 	h, _ := setup(t)
-	long := strings.Repeat("a", 900_000)
-	for path, body := range map[string]string{
-		"/books": `{"title":"` + long + `","author":"A"}`, "/customers": `{"name":"` + long + `"}`,
-		"/users": `{"name":"` + long + `","email":"a@b.c","password":"rahasia123","role":"staff"}`, "/auth/register": `{"name":"` + long + `","email":"x@b.c","password":"rahasia123"}`,
+	expect(t, h, "POST", "/users", budi, 201)
+	n := 0
+	for _, c := range []struct {
+		path, field string
+		limit       int
+	}{
+		{"/books", "title", 200}, {"/books", "author", 200}, {"/books", "publisher", 200}, {"/books", "language", 50}, {"/books", "description", 5000},
+		{"/customers", "name", 100}, {"/customers", "phone", 25}, {"/customers", "address", 500},
+		{"/users", "name", 100}, {"/auth/register", "name", 100}, {"/categories", "name", 60},
 	} {
-		req, _ := do(t, h, "POST", path, body)
-		if req != 400 {
-			t.Errorf("%s: %d, want 400", path, req)
+		for _, long := range []int{0, 1, 800_000} {
+			n++
+			body := map[string]any{"title": "T", "author": "A", "name": "N", "email": fmt.Sprintf("u%d@toko.id", n), "password": "rahasia123", "role": "staff"}
+			body[c.field] = strings.Repeat("é", c.limit) + strings.Repeat("a", long)
+			want := 400
+			if long == 0 {
+				want = 201
+			}
+			if code, resp := do(t, h, "POST", c.path, toJSON(body)); code != want || (want == 400 && !strings.Contains(resp, c.field+" maksimal")) {
+				t.Errorf("%s %s lebih %d: %d %.150s", c.path, c.field, long, code, resp)
+			}
 		}
 	}
 }

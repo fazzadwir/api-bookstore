@@ -250,10 +250,10 @@ api "localhost:8080/books?q=andrea&category_id=1&status=published&sort=price_asc
 # Detail buku
 api localhost:8080/books/1
 
-# Ubah buku. title, author, price, dan stock selalu dikirim.
+# Ubah buku. title, author, dan price selalu dikirim. stock hanya dikirim kalau memang diubah.
 # Field lain yang tidak dikirim tidak berubah. Kirim null untuk mengosongkan.
 api -X PUT localhost:8080/books/1 \
-  -d '{"title":"Laskar Pelangi","author":"Andrea Hirata","price":90000,"stock":25,"category_id":1,"pages":529}'
+  -d '{"title":"Laskar Pelangi","author":"Andrea Hirata","price":90000,"category_id":1,"pages":529}'
 
 # Pasang cover: JPEG atau PNG, maksimal 2 MB. Alamatnya ada di cover_url.
 api -T cover.jpg localhost:8080/books/1/cover

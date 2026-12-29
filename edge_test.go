@@ -74,6 +74,9 @@ func TestTextRoundTrip(t *testing.T) {
 			for _, text := range []string{
 				"Emoji 📚👩‍🚀, é ü ñ", "كتاب 本 Книга", `<script>alert("x")</script> & 'kutip'`, `'); DROP TABLE books; --`, "a\x00b", "\x00depan",
 			} {
+				if field == "phone" && len(text) > maxPhone {
+					continue
+				}
 				n++
 				body := jsonBody(route)
 				if body == nil {

@@ -6,6 +6,7 @@ package main
 //   2. email unik: dicek oleh constraint UNIQUE di database, lalu diubah jadi 409
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strings"
@@ -40,6 +41,8 @@ func (in *UserInput) validate(passwordRequired bool) error {
 	switch {
 	case in.Name == "":
 		return errors.New("name wajib diisi")
+	case tooLong(in.Name, maxName):
+		return errors.New("name maksimal 100 karakter")
 	case !validEmail(in.Email):
 		return errors.New("email tidak valid")
 	case in.Role != "admin" && in.Role != "staff":
@@ -69,6 +72,20 @@ func scanUser(row pgx.Row) (User, error) {
 	var u User
 	err := row.Scan(&u.ID, &u.Name, &u.Email, &u.Role, &u.CreatedAt, &u.UpdatedAt)
 	return u, err
+}
+
+const lastAdminMessage = "harus ada minimal satu admin"
+
+// isLastAdmin bernilai true bila id adalah satu-satunya admin. Tanpa admin, tidak ada lagi yang bisa
+// mengubah data atau mengangkat admin baru.
+//
+// FOR UPDATE mengunci semua baris admin sampai transaksi selesai, supaya dua admin yang saling
+// menghapus di saat yang sama tidak sama-sama lolos.
+func isLastAdmin(ctx context.Context, tx pgx.Tx, id int64) (last bool, err error) {
+	err = tx.QueryRow(ctx,
+		`SELECT COUNT(*) = 1 AND COUNT(*) FILTER (WHERE id = $1) = 1
+		 FROM (SELECT id FROM users WHERE role = 'admin' ORDER BY id FOR UPDATE) admins`, id).Scan(&last)
+	return last, err
 }
 
 func registerUserRoutes(mux *http.ServeMux, db *pgxpool.Pool) {
@@ -198,7 +215,25 @@ func registerUserRoutes(mux *http.ServeMux, db *pgxpool.Pool) {
 			newHash = &s
 		}
 
-		u, err := scanUser(db.QueryRow(r.Context(),
+		tx, err := db.Begin(r.Context())
+		if err != nil {
+			serverError(w, err)
+			return
+		}
+		defer tx.Rollback(r.Context()) // tidak berpengaruh bila Commit sudah berhasil
+		if in.Role != "admin" {
+			last, err := isLastAdmin(r.Context(), tx, id)
+			if err != nil {
+				serverError(w, err)
+				return
+			}
+			if last {
+				writeError(w, http.StatusConflict, lastAdminMessage)
+				return
+			}
+		}
+
+		u, err := scanUser(tx.QueryRow(r.Context(),
 			`UPDATE users
 			 SET name = $1, email = $2, role = $3,
 			     password_hash = COALESCE($4::text, password_hash),
@@ -220,6 +255,10 @@ func registerUserRoutes(mux *http.ServeMux, db *pgxpool.Pool) {
 			return
 		}
 
+		if err := tx.Commit(r.Context()); err != nil {
+			serverError(w, err)
+			return
+		}
 		writeJSON(w, http.StatusOK, u)
 	})
 
@@ -231,13 +270,33 @@ func registerUserRoutes(mux *http.ServeMux, db *pgxpool.Pool) {
 			return
 		}
 
-		tag, err := db.Exec(r.Context(), "DELETE FROM users WHERE id = $1", id)
+		tx, err := db.Begin(r.Context())
+		if err != nil {
+			serverError(w, err)
+			return
+		}
+		defer tx.Rollback(r.Context())
+		last, err := isLastAdmin(r.Context(), tx, id)
+		if err != nil {
+			serverError(w, err)
+			return
+		}
+		if last {
+			writeError(w, http.StatusConflict, lastAdminMessage)
+			return
+		}
+
+		tag, err := tx.Exec(r.Context(), "DELETE FROM users WHERE id = $1", id)
 		if err != nil {
 			serverError(w, err)
 			return
 		}
 		if tag.RowsAffected() == 0 {
 			writeError(w, http.StatusNotFound, "user not found")
+			return
+		}
+		if err := tx.Commit(r.Context()); err != nil {
+			serverError(w, err)
 			return
 		}
 

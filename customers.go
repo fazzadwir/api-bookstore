@@ -41,6 +41,12 @@ func (in *CustomerInput) validate() error {
 	switch {
 	case in.Name == "":
 		return errors.New("name wajib diisi")
+	case tooLong(in.Name, maxName):
+		return errors.New("name maksimal 100 karakter")
+	case tooLong(in.Phone, maxPhone):
+		return errors.New("phone maksimal 25 karakter")
+	case tooLong(in.Address, maxAddress):
+		return errors.New("address maksimal 500 karakter")
 	case in.Email != "" && !validEmail(in.Email): // email opsional, tapi kalau diisi harus valid
 		return errors.New("email tidak valid")
 	}

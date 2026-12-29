@@ -321,6 +321,7 @@ func TestUsersCRUD(t *testing.T) {
 	}
 
 	expect(t, h, "PUT", "/users/99999", `{"name":"X","email":"x@y.z","role":"staff"}`, 404)
+	expect(t, h, "POST", "/users", andi, 201) // admin terakhir tidak bisa dihapus
 	expect(t, h, "DELETE", "/users/1", "", 204)
 	expect(t, h, "GET", "/users/1", "", 404)
 }

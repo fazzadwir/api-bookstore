@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5/pgconn"
 )
@@ -147,6 +148,16 @@ func cleanText(s string) string {
 
 // trimText merapikan satu isian teks dari client. Pakai ini untuk semua teks yang akan disimpan.
 func trimText(s string) string { return strings.TrimSpace(cleanText(s)) }
+
+// Batas panjang teks, dalam karakter. Batas alamat dan telepon sama untuk customer dan pembeli.
+const (
+	maxName    = 100
+	maxPhone   = 25
+	maxAddress = 500
+	maxTitle   = 200 // judul, penulis, dan penerbit buku
+)
+
+func tooLong(s string, limit int) bool { return utf8.RuneCountInString(s) > limit }
 
 // validEmail sengaja dibuat sederhana: cukup ada "@" di tengah. Panjangnya dibatasi, karena email
 // ikut disimpan di index database dan index tidak bisa memuat teks yang sangat panjang.

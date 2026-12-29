@@ -254,8 +254,8 @@ const endpoints = [
     desc: "Tambah buku. Hanya title dan author yang wajib. Nomor ISBN di contoh hanya untuk latihan.",
     use: "Staf memasukkan buku baru ke katalog. Cover diunggah setelahnya.",
     status: "201 dibuat, 400 data tidak valid, 409 ISBN sudah dipakai" },
-  { group: "Books", name: "Mengubah Buku", method: "PUT", path: "/books/1", body: { title: "Laskar Pelangi", author: "Andrea Hirata", price: 85000, stock: 25 }, file: "books.go",
-    desc: "Ubah buku. title, author, price, dan stock selalu dikirim. Field lain yang tidak dikirim tidak berubah.",
+  { group: "Books", name: "Mengubah Buku", method: "PUT", path: "/books/1", body: { title: "Laskar Pelangi", author: "Andrea Hirata", price: 90000 }, file: "books.go",
+    desc: "Ubah buku. title, author, dan price selalu dikirim. Field lain yang tidak dikirim tidak berubah, termasuk stock.",
     use: "Mengoreksi data buku, mengganti harga, atau menambah stok setelah barang datang.",
     flow: [
       "Baca body dengan `decodeJSON`. Tipe `Optional` mencatat field mana yang benar-benar dikirim.",
@@ -471,11 +471,11 @@ const endpoints = [
       "id tidak ada: 404. Email dipakai user lain: 409.",
       "Kirim 200 dengan data terbaru.",
     ],
-    status: "200 OK, 400 data tidak valid, 404 tidak ditemukan, 409 email sudah dipakai" },
+    status: "200 OK, 400 data tidak valid, 404 tidak ditemukan, 409 email sudah dipakai atau admin terakhir" },
   { group: "Users", name: "Menghapus User", method: "DELETE", path: "/users/1", file: "users.go", flow: flow.remove("users"),
     desc: "Hapus user.",
-    use: "Menghapus akun staf yang sudah tidak bekerja.",
-    status: "204 terhapus (tanpa body), 404 tidak ditemukan" },
+    use: "Menghapus akun staf yang sudah tidak bekerja. Admin terakhir tidak bisa dihapus.",
+    status: "204 terhapus (tanpa body), 404 tidak ditemukan, 409 admin terakhir" },
 ];
 
 const $ = (id) => document.getElementById(id);
