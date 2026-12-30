@@ -251,7 +251,7 @@ func TestRoleMatrix(t *testing.T) {
 			t.Errorf("%s dengan token pembeli: %d", route, code)
 		}
 		code, _ := doAs(t, f.api, f.staff, method, path, "{}")
-		wantForbidden := !store && (method != "GET" || path == "/reset")
+		wantForbidden := path == "/reset" || (method != "GET" && strings.HasPrefix(path, "/users"))
 		if (code == 401) != store || (code == 403) != wantForbidden {
 			t.Errorf("%s dengan token staff: %d", route, code)
 		}

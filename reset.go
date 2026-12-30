@@ -93,7 +93,7 @@ func registerResetRoute(mux *http.ServeMux, db *pgxpool.Pool) {
 	// Staff mendapat 403, jadi tombolnya tersembunyi. POST dari staff sudah ditolak di checkToken.
 	mux.HandleFunc("GET /reset", func(w http.ResponseWriter, r *http.Request) {
 		if currentUser(r).Role != "admin" {
-			writeError(w, http.StatusForbidden, "hanya admin yang boleh mengubah data")
+			writeError(w, http.StatusForbidden, adminOnlyMessage)
 			return
 		}
 		writeJSON(w, http.StatusOK, map[string]bool{"enabled": true})

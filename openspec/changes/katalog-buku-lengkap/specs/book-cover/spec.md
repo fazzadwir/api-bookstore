@@ -19,7 +19,7 @@
 
 #### Scenario: Staff mengunggah
 - **WHEN** token milik staff dipakai untuk mengunggah
-- **THEN** server merespons `403`
+- **THEN** cover tersimpan, sama seperti bila admin yang mengunggah
 
 ### Requirement: Menampilkan cover
 `GET /covers/{file}` SHALL membalas gambar tanpa login. Alamat yang bukan nama file cover SHALL dibalas `404`, termasuk yang mencoba keluar dari folder cover.

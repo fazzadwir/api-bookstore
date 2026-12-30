@@ -161,7 +161,7 @@ TOKEN=$(curl -s localhost:8080/auth/login -d '{"email":"andi@toko.id","password"
 api() { curl -H "Authorization: Bearer $TOKEN" "$@"; }
 ```
 
-`andi@toko.id` adalah admin dari `seed.sql`. Role `staff` hanya boleh membaca. Database tanpa `seed.sql` belum punya admin: daftar lewat `/auth/register`, lalu jadikan admin langsung di database:
+`andi@toko.id` adalah admin dari `seed.sql`. Role `staff` boleh menambah, mengubah, dan menghapus buku, kategori, customer, dan pesanan. Mengelola user dan reset khusus admin. Database tanpa `seed.sql` belum punya admin: daftar lewat `/auth/register`, lalu jadikan admin langsung di database:
 
 ```sh
 psql bookstore -c "UPDATE users SET role = 'admin', status = 'active' WHERE email = 'email-kamu'"
@@ -208,7 +208,7 @@ Pembeli yang sudah dicatat staf tidak bisa mendaftar dengan email yang sama, kar
 
 ### Pesanan
 
-Pembeli memesan, admin memproses. Pembayarannya disimulasikan: admin mengubah status menjadi `diproses` setelah uangnya diterima.
+Pembeli memesan, staf memproses. Pembayarannya disimulasikan: staf mengubah status menjadi `diproses` setelah uangnya diterima.
 
 ```
 menunggu_pembayaran  ->  diproses  ->  dikirim  ->  selesai
@@ -303,7 +303,7 @@ api -i -X DELETE localhost:8080/customers/13
 
 ### Akun staf
 
-Staf mendaftar sendiri, lalu langsung bisa login. Pendaftar selalu ber-role `staff`, jadi hanya bisa membaca. Admin bisa menaikkan role-nya lewat `PUT /users/{id}`. Login membalas token JWT yang berlaku 8 jam. Kirim token itu di setiap request lewat header `Authorization: Bearer <token>`.
+Staf mendaftar sendiri, lalu langsung bisa login. Pendaftar selalu ber-role `staff`, jadi langsung bisa mengelola buku, kategori, customer, dan pesanan. Admin bisa menaikkan role-nya lewat `PUT /users/{id}`. Login membalas token JWT yang berlaku 8 jam. Kirim token itu di setiap request lewat header `Authorization: Bearer <token>`.
 
 ```sh
 # Staf mendaftar. Role selalu staff.

@@ -68,7 +68,7 @@ func TestRegisterLogin(t *testing.T) {
 		t.Errorf("me = %+v", me)
 	}
 	expectAs(t, h, staff, "GET", "/books", "", 200)
-	expectAs(t, h, staff, "POST", "/books", buku, 403)
+	expectAs(t, h, staff, "POST", "/users", budi, 403)
 }
 
 func TestRegisterCannotChooseRole(t *testing.T) {
@@ -93,7 +93,7 @@ func TestRegisterValidation(t *testing.T) {
 	}
 }
 
-// Hak akses per role: staff hanya membaca, admin boleh semua.
+// Hak akses per role: staff mengelola data toko, sedangkan user dan reset khusus admin.
 func TestTokenRoles(t *testing.T) {
 	h, _ := setup(t)
 	expect(t, h, "POST", "/users", andi, 201)
@@ -105,11 +105,27 @@ func TestTokenRoles(t *testing.T) {
 	for _, path := range []string{"/books", "/books/1", "/customers", "/users"} {
 		expectAs(t, h, staff, "GET", path, "", 200)
 	}
-	expectAs(t, h, staff, "POST", "/books", buku, 403)
-	expectAs(t, h, staff, "PUT", "/books/1", buku, 403)
-	expectAs(t, h, staff, "DELETE", "/books/1", "", 403)
-	expectAs(t, h, staff, "POST", "/customers", `{"name":"X"}`, 403)
-	// Staff tidak bisa menaikkan role-nya sendiri.
+	expectAs(t, h, staff, "POST", "/books", buku, 201)
+	expectAs(t, h, staff, "PUT", "/books/2", buku, 200)
+	expectAs(t, h, staff, "DELETE", "/books/2", "", 204)
+	expectAs(t, h, staff, "POST", "/categories", `{"name":"Baru"}`, 201)
+	expectAs(t, h, staff, "PUT", "/categories/1", `{"name":"Ganti"}`, 200)
+	expectAs(t, h, staff, "DELETE", "/categories/1", "", 204)
+	expectAs(t, h, staff, "POST", "/customers", `{"name":"X"}`, 201)
+	expectAs(t, h, staff, "PUT", "/customers/1", `{"name":"Y"}`, 200)
+	expectAs(t, h, staff, "DELETE", "/customers/1", "", 204)
+	expectAs(t, h, staff, "PUT", "/orders/1/status", `{"status":"diproses"}`, 404)
+
+	// Staff tidak bisa menambah admin, menghapus user, atau menaikkan role-nya sendiri.
+	expectAs(t, h, staff, "POST", "/users", `{"name":"C","email":"c@toko.id","password":"rahasia123","role":"admin"}`, 403)
+	expectAs(t, h, staff, "DELETE", "/users/1", "", 403)
+	// Alamat yang diputar-putar juga tidak lolos: server mengalihkannya ke alamat asli, yang terkunci.
+	for _, path := range []string{"//users/1", "/books/../users/1", "/%75sers/1", "/books/%2e%2e/users/1", "/users/1/", "/USERS/1"} {
+		if code, _ := doAs(t, h, staff, "DELETE", path, ""); code < 300 {
+			t.Errorf("staff menghapus user lewat %s: %d", path, code)
+		}
+	}
+	expectAs(t, h, admin, "GET", "/users/1", "", 200)
 	expectAs(t, h, staff, "PUT", "/users/2", `{"name":"Budi","email":"budi@toko.id","role":"admin"}`, 403)
 
 	expectAs(t, h, admin, "POST", "/books", buku, 201)
@@ -119,7 +135,7 @@ func TestTokenRoles(t *testing.T) {
 	expect(t, h, "POST", "/users", `{"name":"Eko","email":"eko@toko.id","password":"rahasia123","role":"admin"}`, 201)
 	// Role dibaca dari database, jadi penurunan role berlaku tanpa login ulang.
 	expect(t, h, "PUT", "/users/1", `{"name":"Andi","email":"andi@toko.id","role":"staff"}`, 200)
-	expectAs(t, h, admin, "POST", "/books", buku, 403)
+	expectAs(t, h, admin, "POST", "/users", budi, 403)
 }
 
 // checkToken adalah satu-satunya penjaga API, jadi setiap route yang tidak terbuka harus menolak

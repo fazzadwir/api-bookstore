@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Bookstore API",
-    "version": "1.8.0",
-    "description": "API untuk mengelola toko buku: back office untuk staf, dan etalase beserta akun untuk pembeli.\n\n- Klik endpoint, lalu **Try it out** dan **Execute**. Request-nya benar-benar mengubah database.\n- Error dari endpoint selalu berbentuk `{\"error\": \"pesan\"}`. Alamat yang salah (404) dan metode yang salah (405) dibalas teks biasa.\n- Isi request paling besar 1 MB, dan cover paling besar 2 MB.\n- **Login dulu:** panggil `POST /auth/login`, dan tokennya otomatis terpasang di **Authorize**. Tanpa token, endpoint back office dibalas 401. Staff hanya boleh membaca, sedangkan admin boleh mengubah data.\n- **Akun contoh:** di laptop, `andi@toko.id` (admin) dan `budi@toko.id` (staff) memakai password `rahasia123`. Di server password-nya berbeda, tanyakan ke pemilik server.\n- **Akun pembeli terpisah:** login lewat `POST /store/auth/login`, lalu tokennya hanya berlaku di `/store/me` dan sekitarnya. Token staf ditolak di sana, dan token pembeli ditolak di back office. Akun contoh: `siti@mail.com`, password-nya sama dengan akun contoh staf.\n- **Terbuka tanpa login:** buku dan kategori di `/store`, gambar cover, daftar, dan login.\n- **Pesanan:** pembeli memesan lewat `POST /store/orders`, lalu admin memprosesnya lewat `PUT /orders/{id}/status`. Pembayarannya disimulasikan: `diproses` berarti uangnya sudah diterima."
+    "version": "1.9.0",
+    "description": "API untuk mengelola toko buku: back office untuk staf, dan etalase beserta akun untuk pembeli.\n\n- Klik endpoint, lalu **Try it out** dan **Execute**. Request-nya benar-benar mengubah database.\n- Error dari endpoint selalu berbentuk `{\"error\": \"pesan\"}`. Alamat yang salah (404) dan metode yang salah (405) dibalas teks biasa.\n- Isi request paling besar 1 MB, dan cover paling besar 2 MB.\n- **Login dulu:** panggil `POST /auth/login`, dan tokennya otomatis terpasang di **Authorize**. Tanpa token, endpoint back office dibalas 401. Staff boleh menambah, mengubah, dan menghapus buku, kategori, customer, dan pesanan. Mengelola user dan reset khusus admin.\n- **Akun contoh:** di laptop, `andi@toko.id` (admin) dan `budi@toko.id` (staff) memakai password `rahasia123`. Di server password-nya berbeda, tanyakan ke pemilik server.\n- **Akun pembeli terpisah:** login lewat `POST /store/auth/login`, lalu tokennya hanya berlaku di `/store/me` dan sekitarnya. Token staf ditolak di sana, dan token pembeli ditolak di back office. Akun contoh: `siti@mail.com`, password-nya sama dengan akun contoh staf.\n- **Terbuka tanpa login:** buku dan kategori di `/store`, gambar cover, daftar, dan login.\n- **Pesanan:** pembeli memesan lewat `POST /store/orders`, lalu admin memprosesnya lewat `PUT /orders/{id}/status`. Pembayarannya disimulasikan: `diproses` berarti uangnya sudah diterima."
   },
   "servers": [
     {
@@ -35,7 +35,7 @@
     },
     {
       "name": "Orders",
-      "description": "Pesanan pembeli, diproses oleh admin"
+      "description": "Pesanan pembeli, diproses oleh staf toko"
     },
     {
       "name": "Customers",
@@ -448,9 +448,6 @@
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
           "409": {
             "description": "ISBN sudah dipakai buku lain.",
             "content": {
@@ -571,7 +568,7 @@
         ],
         "operationId": "updateBook",
         "summary": "Mengubah buku",
-        "description": "Mengoreksi data, mengganti harga, atau menambah stok.\n\n`title`, `author`, dan `price` selalu dikirim: `price` yang tidak dikirim menjadi 0. Field lain yang tidak dikirim tidak berubah, termasuk `stock`. Kirim `null` atau teks kosong untuk mengosongkannya.\n\nDi form edit, kirim `stock` hanya kalau admin mengubahnya. Kalau tidak, pesanan yang masuk selagi form dibuka bisa hilang dari hitungan stok.",
+        "description": "Mengoreksi data, mengganti harga, atau menambah stok.\n\n`title`, `author`, dan `price` selalu dikirim: `price` yang tidak dikirim menjadi 0. Field lain yang tidak dikirim tidak berubah, termasuk `stock`. Kirim `null` atau teks kosong untuk mengosongkannya.\n\nDi form edit, kirim `stock` hanya kalau isiannya diubah. Kalau tidak, pesanan yang masuk selagi form dibuka bisa hilang dari hitungan stok.",
         "requestBody": {
           "required": true,
           "content": {
@@ -743,9 +740,6 @@
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
           "404": {
             "description": "Data tidak ditemukan.",
             "content": {
@@ -818,9 +812,6 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "Data tidak ditemukan.",
@@ -960,9 +951,6 @@
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
           "404": {
             "description": "Data tidak ditemukan.",
             "content": {
@@ -1059,9 +1047,6 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "Data tidak ditemukan.",
@@ -1305,9 +1290,6 @@
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
           "409": {
             "description": "Nama sudah dipakai kategori lain.",
             "content": {
@@ -1490,9 +1472,6 @@
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
           "404": {
             "description": "Data tidak ditemukan.",
             "content": {
@@ -1565,9 +1544,6 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "Data tidak ditemukan.",
@@ -1946,9 +1922,6 @@
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
           "404": {
             "description": "Pesanan tidak ada.",
             "content": {
@@ -2170,9 +2143,6 @@
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
           "500": {
             "$ref": "#/components/responses/ServerError"
           }
@@ -2364,9 +2334,6 @@
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
           "404": {
             "description": "Data tidak ditemukan.",
             "content": {
@@ -2439,9 +2406,6 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "Data tidak ditemukan.",
@@ -2573,7 +2537,7 @@
         ],
         "operationId": "createUser",
         "summary": "Menambah user",
-        "description": "Admin membuat akun staf. Password disimpan sebagai hash bcrypt.",
+        "description": "Admin membuat akun staf. Password disimpan sebagai hash bcrypt.\n\nKhusus admin. Staff dibalas 403.",
         "requestBody": {
           "required": true,
           "content": {
@@ -2781,7 +2745,7 @@
         ],
         "operationId": "updateUser",
         "summary": "Mengubah user",
-        "description": "Mengganti nama, email, atau role.\n\nTanpa `password`, password lama tetap berlaku. Isi `password` untuk menggantinya, dan staf itu harus login ulang.",
+        "description": "Mengganti nama, email, atau role.\n\nTanpa `password`, password lama tetap berlaku. Isi `password` untuk menggantinya, dan staf itu harus login ulang.\n\nKhusus admin. Staff dibalas 403.",
         "requestBody": {
           "required": true,
           "content": {
@@ -2935,7 +2899,7 @@
         ],
         "operationId": "deleteUser",
         "summary": "Menghapus user",
-        "description": "Menghapus akun staf, atau menolak pendaftar. Tidak bisa dibatalkan.",
+        "description": "Menghapus akun staf. Tidak bisa dibatalkan.\n\nKhusus admin. Staff dibalas 403.",
         "responses": {
           "204": {
             "description": "Terhapus, tanpa isi."
@@ -4635,7 +4599,7 @@
         ],
         "operationId": "cancelStoreOrder",
         "summary": "Membatalkan pesanan",
-        "description": "Hanya selama masih `menunggu_pembayaran`. Stok bukunya dikembalikan. Setelah dibayar, pembatalan dilakukan oleh admin.",
+        "description": "Hanya selama masih `menunggu_pembayaran`. Stok bukunya dikembalikan. Setelah dibayar, pembatalan dilakukan oleh staf toko.",
         "security": [
           {
             "tokenPembeli": []
@@ -4891,7 +4855,7 @@
         }
       },
       "Forbidden": {
-        "description": "Token milik staff. Mengubah data hanya untuk admin.",
+        "description": "Token milik staff. Mengelola user dan reset khusus admin.",
         "content": {
           "application/json": {
             "schema": {
@@ -4899,9 +4863,9 @@
             },
             "examples": {
               "hanya-1": {
-                "summary": "hanya admin yang boleh mengubah data",
+                "summary": "hanya admin yang boleh melakukan ini",
                 "value": {
-                  "error": "hanya admin yang boleh mengubah data"
+                  "error": "hanya admin yang boleh melakukan ini"
                 }
               }
             }

@@ -3,7 +3,7 @@ package main
 // Pesanan. File ini berisi data pesanan dan endpoint back office. Endpoint pembeli, termasuk
 // membuat pesanan, ada di store_orders.go.
 //
-// Pembayaran disimulasikan: admin menandai pesanan "diproses" setelah uangnya diterima.
+// Pembayaran disimulasikan: staf menandai pesanan "diproses" setelah uangnya diterima.
 
 import (
 	"context"
@@ -26,7 +26,7 @@ const (
 
 var orderStatuses = []string{orderUnpaid, orderPaid, orderShipped, orderDone, orderCancelled}
 
-// orderNext berisi status berikutnya yang boleh dipilih admin. Yang tidak tercantum ditolak,
+// orderNext berisi status berikutnya yang boleh dipilih staf. Yang tidak tercantum ditolak,
 // misalnya membatalkan pesanan yang sudah dikirim. Selesai dan dibatalkan adalah status akhir.
 var orderNext = map[string][]string{
 	orderUnpaid:  {orderPaid, orderCancelled},

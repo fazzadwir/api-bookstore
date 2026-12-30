@@ -235,9 +235,8 @@ func TestCoverAccess(t *testing.T) {
 	expect(t, h, "POST", "/users", budi, 201)
 	expect(t, h, "POST", "/books", buku, 201)
 	staff := login(t, h, "budi@toko.id", "rahasia123")
-	expectAs(t, h, staff, "PUT", "/books/1/cover", picture(t, "png", 4, 4), 403)
-	expectAs(t, h, staff, "DELETE", "/books/1/cover", "", 403)
-	expectAs(t, h, staff, "POST", "/categories", `{"name":"X"}`, 403)
+	expectAs(t, h, staff, "PUT", "/books/1/cover", picture(t, "png", 4, 4), 200)
+	expectAs(t, h, staff, "DELETE", "/books/1/cover", "", 204)
 
 	// Tidak ada jalan keluar dari folder cover.
 	os.WriteFile(filepath.Join(os.Getenv("COVER_DIR"), "rahasia.txt"), []byte("x"), 0o600)

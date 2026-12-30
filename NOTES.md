@@ -112,7 +112,7 @@ Setiap update UI cukup merge ke `main` di repo `slicing-bookstore`; GitHub Actio
 ./deploy.sh
 ```
 
-Cek: buka `http://<ip-vps>/app/`, masuk dengan akun staf, lalu pastikan daftar buku tampil. Password salah harus memunculkan pesan di halaman login, bukan pop-up browser. Login sebagai `staff`: tombol yang mengubah data harus ditolak dengan `403`.
+Cek: buka `http://<ip-vps>/app/`, masuk dengan akun staf, lalu pastikan daftar buku tampil. Password salah harus memunculkan pesan di halaman login, bukan pop-up browser. Login sebagai `staff`: menambah buku berhasil, sedangkan menambah user ditolak dengan `403`.
 
 Rollback UI (sebagai `deploy`, tanpa sudo): `ssh deploy@<ip-vps> 'cd /opt/slicing-bookstore && rm -rf dist && mv dist.prev dist'`. Rollback Caddyfile: `sudo cp /etc/caddy/Caddyfile.prev /etc/caddy/Caddyfile && sudo systemctl reload caddy`.
 
@@ -178,10 +178,12 @@ Rollback ini tidak mengubah `main`. Deploy otomatis berikutnya memasang lagi ver
 
 Semua orang masuk dengan akun staf masing-masing, lewat `/auth/login`. Tidak ada akun server terpisah.
 
-| Role | Untuk | Mengubah data dan reset? |
-|---|---|---|
-| `admin` | pemilik | ya |
-| `staff` | intern, daftar lewat `/auth/register` | tidak (403, tombol reset tersembunyi) |
+| Role | Untuk | Buku, kategori, customer, pesanan | User dan reset |
+|---|---|---|---|
+| `admin` | pemilik | baca dan ubah | baca dan ubah |
+| `staff` | intern, daftar lewat `/auth/register` | baca dan ubah | user hanya baca (403), tombol reset tersembunyi |
+
+Siapa pun yang bisa membuka alamat server bisa mendaftar, lalu langsung bisa mengubah dan menghapus data. Tutup pendaftaran sebelum memakai data asli.
 
 Password tidak dicatat di repo.
 

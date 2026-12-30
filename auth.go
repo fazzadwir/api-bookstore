@@ -84,11 +84,24 @@ func isPublic(path string) bool {
 		strings.HasPrefix(path, "/store/books/") // etalase untuk pembeli (store.go)
 }
 
+const adminOnlyMessage = "hanya admin yang boleh melakukan ini"
+
+// staffCanWrite menentukan data yang boleh ditambah, diubah, dan dihapus staff. Yang tidak ada di
+// sini khusus admin: /users, supaya staff tidak bisa menaikkan role-nya sendiri, dan /reset.
+// Endpoint baru ikut khusus admin sampai sengaja ditambahkan.
+func staffCanWrite(path string) bool {
+	switch strings.Split(path, "/")[1] {
+	case "books", "categories", "customers", "orders", "auth":
+		return true
+	}
+	return false
+}
+
 // checkToken berjalan sebelum semua route, dan menjadi satu-satunya penjaga API:
 //   - endpoint di isPublic: diteruskan, token tidak dibaca
 //   - tanpa token atau token salah: 401
 //   - /store/ selain itu: hanya token pembeli (store_auth.go), dan token staf ditolak
-//   - staff hanya boleh membaca, sedangkan mengubah data (POST, PUT, DELETE) hanya admin
+//   - staff boleh membaca semuanya, tetapi hanya mengubah data di staffCanWrite. Sisanya khusus admin
 func checkToken(db *pgxpool.Pool, secret []byte, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if isPublic(r.URL.Path) {
@@ -127,8 +140,8 @@ func checkToken(db *pgxpool.Pool, secret []byte, next http.Handler) http.Handler
 			return
 		}
 		readOnly := r.Method == http.MethodGet || r.Method == http.MethodHead
-		if u.Role != "admin" && !readOnly && !strings.HasPrefix(r.URL.Path, "/auth/") {
-			writeError(w, http.StatusForbidden, "hanya admin yang boleh mengubah data")
+		if u.Role != "admin" && !readOnly && !staffCanWrite(r.URL.Path) {
+			writeError(w, http.StatusForbidden, adminOnlyMessage)
 			return
 		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), userKey{}, u)))
