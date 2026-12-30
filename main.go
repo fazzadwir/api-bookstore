@@ -50,10 +50,22 @@ func main() {
 	}
 	defer db.Close()
 
+	// Kosong di laptop. Di server, user contoh tidak boleh memakai password yang tertulis di repo.
+	if err := replaceSeedPassword(context.Background(), db); err != nil {
+		slog.Error("gagal mengganti password user contoh", "err", err)
+		os.Exit(1)
+	}
+
+	handler, err := newHandler(db)
+	if err != nil {
+		slog.Error("JWT_SECRET tidak valid", "err", err)
+		os.Exit(1)
+	}
+
 	// 3. Siapkan server HTTP. Timeout mencegah koneksi lambat menggantung selamanya.
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           newMux(db),
+		Handler:           handler,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      10 * time.Second,
@@ -82,8 +94,17 @@ func main() {
 	}
 }
 
-// newMux mendaftarkan semua route. Dipisah dari main() supaya bisa dipakai di test.
-func newMux(db *pgxpool.Pool) *http.ServeMux {
+// newHandler = semua route, dengan pengecekan token login di depannya (auth.go).
+func newHandler(db *pgxpool.Pool) (http.Handler, error) {
+	secret, err := loadJWTSecret()
+	if err != nil {
+		return nil, err
+	}
+	return checkToken(db, secret, newMux(db, secret)), nil
+}
+
+// newMux mendaftarkan semua route. Dipisah supaya bisa dipakai di test.
+func newMux(db *pgxpool.Pool, secret []byte) *http.ServeMux {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
@@ -102,9 +123,18 @@ func newMux(db *pgxpool.Pool) *http.ServeMux {
 		w.Write(docsHTML)
 	})
 
+	registerSwaggerRoute(mux) // Swagger UI di /swagger/
+
 	registerBookRoutes(mux, db)
+	registerCategoryRoutes(mux, db)
+	registerCoverRoutes(mux, db)
+	registerStoreRoutes(mux, db)             // etalase untuk pembeli, terbuka tanpa login
+	registerStoreAuthRoutes(mux, db, secret) // akun pembeli
+	registerStoreOrderRoutes(mux, db)
+	registerOrderRoutes(mux, db)
 	registerCustomerRoutes(mux, db)
 	registerUserRoutes(mux, db)
+	registerAuthRoutes(mux, db, secret)
 	registerResetRoute(mux, db) // hanya aktif bila ALLOW_RESET=true
 
 	return mux

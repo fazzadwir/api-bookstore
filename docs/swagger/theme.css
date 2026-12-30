@@ -1,0 +1,102 @@
+/* Tema gelap untuk Swagger UI. Dimuat setelah swagger-ui.css, warnanya sama dengan docs/index.html.
+   Selector memakai #swagger-ui supaya menang dari tema gelap bawaan Swagger UI. */
+
+html.dark-mode {
+  color-scheme: dark;
+  --bg: #0d1117; --panel: #161b22; --border: #30363d; --hover: #1f2630;
+  --text: #e6edf3; --muted: #9198a1; --focus: #58a6ff;
+  --control: #6e7681; /* garis input dan tombol: minimal 3:1 terhadap latar */
+  --get: #1f6feb; --post: #238636; --put: #9e6a03; --delete: #da3633;
+  --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: var(--bg);
+}
+html.dark-mode body, html.dark-mode #swagger-ui .swagger-ui { background: var(--bg); }
+
+/* Teks */
+html.dark-mode #swagger-ui .swagger-ui,
+html.dark-mode #swagger-ui .swagger-ui :is(.info, .opblock-tag, .opblock, .responses-inner, .modal-ux, .model-box, label, table, select, input, textarea, button) {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+html.dark-mode #swagger-ui .swagger-ui,
+html.dark-mode #swagger-ui .swagger-ui :is(h1, h2, h3, h4, h5, h6, p, li, td, th, label, .title, .opblock-tag, .opblock-title,
+  .tab li, .parameter__name, .response-col_status, .response-col_links, .model, .model-title, .prop-type, .btn,
+  .opblock-summary-path, .opblock-summary-path__deprecated, .responses-inner h4, .responses-inner h5) {
+  color: var(--text);
+}
+html.dark-mode #swagger-ui .swagger-ui :is(.opblock-summary-description, .opblock-tag small, .opblock-tag small p, .parameter__type,
+  .parameter__in, .prop-format, .servers-title, .response-control-media-type__accept-message, .info .base-url, .info .link) {
+  color: var(--muted);
+}
+html.dark-mode #swagger-ui .swagger-ui a:not(.nostyle, .tablinks) { color: var(--focus); }
+html.dark-mode #swagger-ui .swagger-ui :is(.parameter__name.required span, .parameter__name.required::after, .model .star) { color: #ff9b9b; }
+html.dark-mode #swagger-ui .swagger-ui :is(.markdown, .renderedMarkdown) code {
+  padding: 1px 5px; border-radius: 4px; background: var(--hover); color: #c9d1d9; font: 13px var(--mono);
+}
+
+/* Kepala halaman */
+html.dark-mode #swagger-ui .swagger-ui .wrapper { max-width: 1040px; }
+html.dark-mode #swagger-ui .swagger-ui .info { margin: 40px 0 28px; }
+html.dark-mode #swagger-ui .swagger-ui .info .title { font-size: 30px; letter-spacing: -.01em; }
+html.dark-mode #swagger-ui .swagger-ui .info .title small { background: var(--hover); border-radius: 4px; }
+html.dark-mode #swagger-ui .swagger-ui .info .title small pre { color: var(--text); }
+html.dark-mode #swagger-ui .swagger-ui .info :is(p, li) { font-size: 15px; line-height: 1.6; }
+html.dark-mode #swagger-ui .swagger-ui .scheme-container {
+  margin: 0; padding: 16px 0; background: var(--panel); box-shadow: none; border-block: 1px solid var(--border);
+}
+
+/* Daftar endpoint */
+html.dark-mode #swagger-ui .swagger-ui .opblock-tag { padding: 14px 8px; border-bottom: 1px solid var(--border); font-size: 20px; }
+html.dark-mode #swagger-ui .swagger-ui .opblock-tag:hover { background: var(--panel); }
+html.dark-mode #swagger-ui .swagger-ui .opblock {
+  margin: 0 0 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); box-shadow: none;
+}
+html.dark-mode #swagger-ui .swagger-ui .opblock .opblock-summary { padding: 8px 10px; border-color: var(--border); }
+html.dark-mode #swagger-ui .swagger-ui .opblock .opblock-summary:hover { background: var(--hover); border-radius: 7px; }
+html.dark-mode #swagger-ui .swagger-ui .opblock .opblock-summary-method {
+  min-width: 72px; padding: 5px 0; border-radius: 4px; color: #fff; font: 700 12px/1.5 var(--mono); text-shadow: none;
+}
+html.dark-mode #swagger-ui .swagger-ui .opblock.opblock-get .opblock-summary-method { background: var(--get); }
+html.dark-mode #swagger-ui .swagger-ui .opblock.opblock-post .opblock-summary-method { background: var(--post); }
+html.dark-mode #swagger-ui .swagger-ui .opblock.opblock-put .opblock-summary-method { background: var(--put); }
+html.dark-mode #swagger-ui .swagger-ui .opblock.opblock-delete .opblock-summary-method { background: var(--delete); }
+html.dark-mode #swagger-ui .swagger-ui .opblock-summary-path { font-family: var(--mono); font-size: 14px; font-weight: 600; }
+html.dark-mode #swagger-ui .swagger-ui .opblock-summary-path a:not(.tablinks) { color: inherit; }
+
+/* Isi endpoint */
+html.dark-mode #swagger-ui .swagger-ui .opblock .opblock-section-header {
+  min-height: 44px; padding: 6px 20px; background: var(--hover); box-shadow: none; border-block: 1px solid var(--border);
+}
+html.dark-mode #swagger-ui .swagger-ui .opblock .tab-header .tab-item.active h4 span::after { background: var(--focus); }
+html.dark-mode #swagger-ui .swagger-ui table thead tr :is(td, th) { border-color: var(--border); color: var(--muted); }
+html.dark-mode #swagger-ui .swagger-ui :is(.model-box, section.models, section.models .model-container) { background: var(--panel); border-color: var(--border); }
+html.dark-mode #swagger-ui .swagger-ui :is(.highlight-code pre, pre.microlight, .curl, .request-url pre) {
+  background: var(--bg) !important; border: 1px solid var(--border); border-radius: 6px; font-family: var(--mono); font-size: 13px;
+}
+
+/* Input dan tombol */
+html.dark-mode #swagger-ui .swagger-ui :is(input[type=text], input[type=password], input[type=email], input[type=search], textarea, select) {
+  border: 1px solid var(--control); border-radius: 6px; background-color: var(--bg); color: var(--text); box-shadow: none;
+}
+html.dark-mode #swagger-ui .swagger-ui .opblock textarea { font-family: var(--mono); font-size: 13px; }
+html.dark-mode #swagger-ui .swagger-ui ::placeholder { color: var(--muted); opacity: 1; }
+html.dark-mode #swagger-ui .swagger-ui .btn { border: 1px solid var(--control); border-radius: 6px; background: transparent; box-shadow: none; }
+html.dark-mode #swagger-ui .swagger-ui .btn:hover { background: var(--hover); box-shadow: none; }
+html.dark-mode #swagger-ui .swagger-ui .btn.execute { border-color: var(--post); background: var(--post); color: #fff; }
+html.dark-mode #swagger-ui .swagger-ui .btn.execute:hover { background: #1a7f37; }
+html.dark-mode #swagger-ui .swagger-ui .btn.cancel { border-color: #f85149; color: #ff9b9b; }
+html.dark-mode #swagger-ui .swagger-ui .btn.authorize { border-color: #3fb950; color: #7ee2a0; }
+html.dark-mode #swagger-ui .swagger-ui .btn.authorize svg { fill: #7ee2a0; }
+html.dark-mode #swagger-ui .swagger-ui :is(.opblock-control-arrow, .expand-operation, .authorization__btn, .close-modal, .models-control, .model-toggle) svg { fill: var(--muted); }
+
+/* Pop-up Authorize */
+html.dark-mode #swagger-ui .swagger-ui .dialog-ux .modal-ux { border: 1px solid var(--border); border-radius: 8px; background: var(--panel); }
+html.dark-mode #swagger-ui .swagger-ui .dialog-ux .modal-ux-header { border-color: var(--border); }
+
+html.dark-mode #swagger-ui .swagger-ui :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus); outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) { .swagger-ui * { animation: none !important; transition: none !important; } }
+@media (max-width: 600px) {
+  html.dark-mode #swagger-ui .swagger-ui .wrapper { padding: 0 12px; }
+  html.dark-mode #swagger-ui .swagger-ui .info { margin: 24px 0 20px; }
+}

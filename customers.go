@@ -1,11 +1,11 @@
 package main
 
-// CRUD customer (pembeli). Polanya sama dengan books.go.
+// CRUD customer (pembeli). File ini contoh CRUD yang paling sederhana. Baca file ini dulu:
+// categories.go, users.go, dan books.go memakai pola yang sama dengan beberapa tambahan.
 
 import (
 	"errors"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -13,11 +13,15 @@ import (
 )
 
 type Customer struct {
-	ID        int64     `json:"id"`
-	Name      string    `json:"name"`
-	Email     string    `json:"email"`
-	Phone     string    `json:"phone"`
-	Address   string    `json:"address"`
+	ID      int64  `json:"id"`
+	Name    string `json:"name"`
+	Email   string `json:"email"`
+	Phone   string `json:"phone"`
+	Address string `json:"address"`
+
+	// HasAccount = pembeli mendaftar sendiri dan bisa login (store_auth.go).
+	HasAccount bool `json:"has_account"`
+
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
@@ -30,24 +34,30 @@ type CustomerInput struct {
 }
 
 func (in *CustomerInput) validate() error {
-	in.Name = strings.TrimSpace(in.Name)
-	in.Email = strings.TrimSpace(in.Email)
-	in.Phone = strings.TrimSpace(in.Phone)
-	in.Address = strings.TrimSpace(in.Address)
+	in.Name = trimText(in.Name)
+	in.Email = trimText(in.Email)
+	in.Phone = trimText(in.Phone)
+	in.Address = trimText(in.Address)
 	switch {
 	case in.Name == "":
 		return errors.New("name wajib diisi")
+	case tooLong(in.Name, maxName):
+		return errors.New("name maksimal 100 karakter")
+	case tooLong(in.Phone, maxPhone):
+		return errors.New("phone maksimal 25 karakter")
+	case tooLong(in.Address, maxAddress):
+		return errors.New("address maksimal 500 karakter")
 	case in.Email != "" && !validEmail(in.Email): // email opsional, tapi kalau diisi harus valid
 		return errors.New("email tidak valid")
 	}
 	return nil
 }
 
-const customerColumns = "id, name, email, phone, address, created_at, updated_at"
+const customerColumns = "id, name, email, phone, address, password_hash <> '', created_at, updated_at"
 
 func scanCustomer(row pgx.Row) (Customer, error) {
 	var c Customer
-	err := row.Scan(&c.ID, &c.Name, &c.Email, &c.Phone, &c.Address, &c.CreatedAt, &c.UpdatedAt)
+	err := row.Scan(&c.ID, &c.Name, &c.Email, &c.Phone, &c.Address, &c.HasAccount, &c.CreatedAt, &c.UpdatedAt)
 	return c, err
 }
 
@@ -164,6 +174,15 @@ func registerCustomerRoutes(mux *http.ServeMux, db *pgxpool.Pool) {
 			writeError(w, http.StatusNotFound, "customer not found")
 			return
 		}
+		// Dua aturan ini hanya berlaku untuk customer yang punya akun, dan dijaga database (schema.sql).
+		if isCheckViolation(err) {
+			writeError(w, http.StatusBadRequest, "email wajib diisi, karena customer ini punya akun")
+			return
+		}
+		if isUniqueViolation(err) {
+			writeError(w, http.StatusConflict, "email sudah dipakai akun lain")
+			return
+		}
 		if err != nil {
 			serverError(w, err)
 			return
@@ -181,6 +200,10 @@ func registerCustomerRoutes(mux *http.ServeMux, db *pgxpool.Pool) {
 		}
 
 		tag, err := db.Exec(r.Context(), "DELETE FROM customers WHERE id = $1", id)
+		if isForeignKeyViolation(err) {
+			writeError(w, http.StatusConflict, "customer punya pesanan, jadi tidak bisa dihapus")
+			return
+		}
 		if err != nil {
 			serverError(w, err)
 			return

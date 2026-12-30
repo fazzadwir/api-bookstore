@@ -37,19 +37,42 @@ func setup(t *testing.T) (http.Handler, *pgxpool.Pool) {
 	}
 	t.Cleanup(db.Close)
 
-	_, err = db.Exec(context.Background(), "TRUNCATE users, books, customers RESTART IDENTITY")
+	_, err = db.Exec(context.Background(), "TRUNCATE users, books, categories, customers, orders, order_items RESTART IDENTITY CASCADE")
 	if err != nil {
 		t.Fatal(err)
 	}
-	return newMux(db), db
+	t.Setenv("COVER_DIR", t.TempDir()) // cover hasil upload test ikut terhapus
+	return asAdmin(db), db
+}
+
+var testSecret = []byte("rahasia-khusus-test-minimal-32-karakter")
+
+// newAPI adalah handler yang sama dengan server asli: tanpa token dibalas 401.
+func newAPI(db *pgxpool.Pool) http.Handler {
+	return checkToken(db, testSecret, newMux(db, testSecret))
+}
+
+// asAdmin menjalankan request tanpa token sebagai admin, supaya test CRUD tidak perlu login dulu.
+// Request yang membawa token tetap dicek seperti biasa. Test hak akses memakai newAPI.
+func asAdmin(db *pgxpool.Pool) http.Handler {
+	mux := newMux(db, testSecret)
+	real := checkToken(db, testSecret, mux)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "" {
+			real.ServeHTTP(w, r)
+			return
+		}
+		mux.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), userKey{}, User{Role: "admin"})))
+	})
 }
 
 // do mengirim request ke handler dan mengembalikan status + body.
-func do(t *testing.T, h http.Handler, method, path, body string) (int, string) {
+func do(t testing.TB, h http.Handler, method, path, body string) (int, string) {
 	t.Helper()
 	req := httptest.NewRequest(method, path, strings.NewReader(body))
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
+	checkContract(t, method, path, rec.Code, rec.Header().Get("Content-Type"), rec.Body.String())
 	return rec.Code, rec.Body.String()
 }
 
@@ -170,6 +193,21 @@ func TestReset(t *testing.T) {
 			t.Errorf("%s: id tidak mulai dari 1, got %v", path, list.Data[0]["id"])
 		}
 	}
+
+	// Pesanan contoh lengkap, dan totalnya sama dengan jumlah isinya.
+	orders := decode[List[Order]](t, expect(t, h, "GET", "/orders", "", 200))
+	if orders.Meta.Total != 6 || orders.Data[0].ID != 6 {
+		t.Errorf("orders = %+v", orders)
+	}
+	for _, o := range orders.Data {
+		sum := int64(0)
+		for _, i := range o.Items {
+			sum += i.Price * int64(i.Quantity)
+		}
+		if sum != o.Total {
+			t.Errorf("pesanan %d: total %d, isinya %d", o.ID, o.Total, sum)
+		}
+	}
 }
 
 // ---------- book-catalog ----------
@@ -283,6 +321,7 @@ func TestUsersCRUD(t *testing.T) {
 	}
 
 	expect(t, h, "PUT", "/users/99999", `{"name":"X","email":"x@y.z","role":"staff"}`, 404)
+	expect(t, h, "POST", "/users", andi, 201) // admin terakhir tidak bisa dihapus
 	expect(t, h, "DELETE", "/users/1", "", 204)
 	expect(t, h, "GET", "/users/1", "", 404)
 }

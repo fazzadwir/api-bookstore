@@ -5,10 +5,12 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"io"
 	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5/pgconn"
 )
@@ -37,7 +39,12 @@ func serverError(w http.ResponseWriter, err error) {
 // decodeJSON membaca body request ke dalam dst. Body dibatasi 1 MB.
 func decodeJSON(w http.ResponseWriter, r *http.Request, dst any) error {
 	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
-	if err := json.NewDecoder(r.Body).Decode(dst); err != nil {
+	dec := json.NewDecoder(r.Body)
+	if err := dec.Decode(dst); err != nil {
+		return errors.New("body harus JSON yang valid")
+	}
+	// Decode berhenti setelah satu nilai. Bila masih ada sisa, body-nya bukan satu JSON yang utuh.
+	if _, err := dec.Token(); err != io.EOF {
 		return errors.New("body harus JSON yang valid")
 	}
 	return nil
@@ -62,6 +69,9 @@ type Page struct {
 // Offset = jumlah baris yang dilewati sebelum halaman ini.
 func (p Page) Offset() int { return (p.Page - 1) * p.Limit }
 
+// maxPage membuat hitungan Offset tidak pernah meluap menjadi angka negatif.
+const maxPage = 1_000_000
+
 // parsePage membaca ?page= (default 1) dan ?limit= (default 10, maksimum 100).
 func parsePage(r *http.Request) (Page, error) {
 	p := Page{Page: 1, Limit: 10}
@@ -71,6 +81,9 @@ func parsePage(r *http.Request) (Page, error) {
 		n, err := strconv.Atoi(s)
 		if err != nil || n < 1 {
 			return p, errors.New("page harus bilangan bulat >= 1")
+		}
+		if n > maxPage {
+			return p, errors.New("page maksimal 1000000")
 		}
 		p.Page = n
 	}
@@ -96,8 +109,59 @@ func isUniqueViolation(err error) bool {
 	return errors.As(err, &pgErr) && pgErr.Code == "23505"
 }
 
-// validEmail sengaja dibuat sederhana: cukup ada "@" di tengah.
+// isForeignKeyViolation bernilai true bila data yang dirujuk tidak ada, atau masih dipakai data lain.
+func isForeignKeyViolation(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23503"
+}
+
+// isCheckViolation bernilai true bila data melanggar aturan CHECK di schema.sql.
+func isCheckViolation(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23514"
+}
+
+// isLocked bernilai true bila LOCK ... NOWAIT gagal karena tabelnya sedang dipakai.
+func isLocked(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "55P03"
+}
+
+// Optional membedakan field JSON yang tidak dikirim (Set = false) dari yang dikirim null
+// (Set = true, Value = nil). Struct biasa tidak bisa membedakan keduanya.
+type Optional[T any] struct {
+	Set   bool
+	Value *T
+}
+
+// UnmarshalJSON hanya dipanggil bila field-nya ada di body.
+func (o *Optional[T]) UnmarshalJSON(b []byte) error {
+	o.Set = true
+	return json.Unmarshal(b, &o.Value)
+}
+
+// cleanText membuang karakter yang tidak bisa disimpan Postgres (NUL dan UTF-8 rusak).
+// Tanpa ini, ?q=%00 dari siapa pun berakhir sebagai error 500.
+func cleanText(s string) string {
+	return strings.ReplaceAll(strings.ToValidUTF8(s, ""), "\x00", "")
+}
+
+// trimText merapikan satu isian teks dari client. Pakai ini untuk semua teks yang akan disimpan.
+func trimText(s string) string { return strings.TrimSpace(cleanText(s)) }
+
+// Batas panjang teks, dalam karakter. Batas alamat dan telepon sama untuk customer dan pembeli.
+const (
+	maxName    = 100
+	maxPhone   = 25
+	maxAddress = 500
+	maxTitle   = 200 // judul, penulis, dan penerbit buku
+)
+
+func tooLong(s string, limit int) bool { return utf8.RuneCountInString(s) > limit }
+
+// validEmail sengaja dibuat sederhana: cukup ada "@" di tengah. Panjangnya dibatasi, karena email
+// ikut disimpan di index database dan index tidak bisa memuat teks yang sangat panjang.
 func validEmail(s string) bool {
 	i := strings.Index(s, "@")
-	return i > 0 && i < len(s)-1
+	return i > 0 && i < len(s)-1 && len(s) <= 254
 }

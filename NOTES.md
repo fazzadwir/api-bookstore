@@ -80,14 +80,16 @@ Hanya isi binary:
 
 | Kalau mengubah | Yang dilakukan |
 |---|---|
-| `schema.sql` (tabel atau kolom baru) | Jalankan `psql ... -f schema.sql` di VPS **sebelum** deploy. Ini hanya bisa membuat tabel baru, tidak bisa mengubah tabel yang sudah ada |
-| `deploy/Caddyfile` | `scp` ke VPS, `caddy validate`, `sudo cp` ke `/etc/caddy/Caddyfile`, lalu `sudo systemctl reload caddy`. Jangan menimpa hash password dengan placeholder |
+| `schema.sql` (tabel atau kolom baru) | Jalankan `psql ... -f schema.sql` di VPS **sebelum** deploy. Aman diulang: tabel dan kolom baru ditambahkan, data yang ada tidak dihapus |
+| `deploy/Caddyfile` | `scp` ke VPS, `caddy validate`, `sudo cp` ke `/etc/caddy/Caddyfile`, lalu `sudo systemctl reload caddy`. File ini tidak punya basic auth, jadi versi API yang menolak request tanpa token harus sudah jalan lebih dulu |
 | Env (`/etc/bookstore.env`) | Edit langsung di VPS, lalu `sudo systemctl restart bookstore` |
 | `deploy/bookstore.service` | `sudo cp` ke `/etc/systemd/system/`, `sudo systemctl daemon-reload`, lalu `sudo systemctl restart bookstore` |
 
 ## Deploy UI (repo slicing-bookstore)
 
-UI admin Svelte ada di repo terpisah, `slicing-bookstore`. Caddy menyajikannya sebagai file statis di `http://<ip-vps>/app/` tanpa basic auth, supaya halaman login UI bisa tampil. Login di UI memakai akun basic auth yang sama (`admin` / `dev`); semua request data tetap dikunci basic auth di Caddy.
+UI admin Svelte ada di repo terpisah, `slicing-bookstore`. Caddy menyajikannya sebagai file statis di `http://<ip-vps>/app/`.
+
+**Belum cocok dengan API versi ini:** UI masih mengirim basic auth, sedangkan API sekarang meminta token login. UI perlu diubah dulu (login lewat `/auth/login`, lalu kirim `Authorization: Bearer`) sebelum versi ini masuk ke `main`, karena `main` langsung ter-deploy.
 
 Sekali saja, pasang blok `/app/` di Caddyfile:
 
@@ -96,9 +98,8 @@ Sekali saja, pasang blok `/app/` di Caddyfile:
 scp deploy/Caddyfile fazza@<ip-vps>:~/Caddyfile.new
 ssh fazza@<ip-vps>
 
-# di VPS: salin baris hash password dari Caddyfile lama ke ~/Caddyfile.new dulu
-sudo grep -A3 basic_auth /etc/caddy/Caddyfile
-nano ~/Caddyfile.new
+# di VPS: harus 401. Kalau 200, API-nya belum menolak request tanpa token, jadi jangan lanjut
+curl -s -o /dev/null -w '%{http_code}\n' localhost:8080/books
 caddy validate --config ~/Caddyfile.new
 sudo cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.prev
 sudo cp ~/Caddyfile.new /etc/caddy/Caddyfile
@@ -111,7 +112,7 @@ Setiap update UI cukup merge ke `main` di repo `slicing-bookstore`; GitHub Actio
 ./deploy.sh
 ```
 
-Cek: buka `http://<ip-vps>/app/`, masuk dengan akun `admin` atau `dev`, lalu pastikan daftar buku tampil. Password salah harus memunculkan pesan di halaman login, bukan pop-up browser. Login sebagai `dev` lalu buka `http://<ip-vps>/reset`: harus tetap `403`.
+Cek: buka `http://<ip-vps>/app/`, masuk dengan akun staf, lalu pastikan daftar buku tampil. Password salah harus memunculkan pesan di halaman login, bukan pop-up browser. Login sebagai `staff`: menambah buku berhasil, sedangkan menambah user ditolak dengan `403`.
 
 Rollback UI (sebagai `deploy`, tanpa sudo): `ssh deploy@<ip-vps> 'cd /opt/slicing-bookstore && rm -rf dist && mv dist.prev dist'`. Rollback Caddyfile: `sudo cp /etc/caddy/Caddyfile.prev /etc/caddy/Caddyfile && sudo systemctl reload caddy`.
 
@@ -157,7 +158,7 @@ Tidak ada di repo mana pun:
 | Secret | Dipakai saat |
 |---|---|
 | Password sudo user `fazza` di VPS | hanya perubahan manual: `schema.sql`, Caddyfile, env, unit systemd |
-| Password basic auth `admin` / `dev` | login `/docs` dan UI `/app/` |
+| `SEED_PASSWORD` (isi `/etc/bookstore.env`) | login sebagai user contoh, misalnya admin `andi@toko.id` |
 | Password database (isi `/etc/bookstore.env`) | hanya bila VPS di-setup ulang dari nol |
 
 ## Rollback manual
@@ -175,12 +176,18 @@ Rollback ini tidak mengubah `main`. Deploy otomatis berikutnya memasang lagi ver
 
 ## Akses
 
-| Akun | Untuk | Bisa reset data? |
-|---|---|---|
-| `admin` | pemilik | ya |
-| `dev` | intern | tidak (403, tombol tersembunyi) |
+Semua orang masuk dengan akun staf masing-masing, lewat `/auth/login`. Tidak ada akun server terpisah.
+
+| Role | Untuk | Buku, kategori, customer, pesanan | User dan reset |
+|---|---|---|---|
+| `admin` | pemilik | baca dan ubah | baca dan ubah |
+| `staff` | intern, daftar lewat `/auth/register` | baca dan ubah | user hanya baca (403), tombol reset tersembunyi |
+
+Siapa pun yang bisa membuka alamat server bisa mendaftar, lalu langsung bisa mengubah dan menghapus data. Tutup pendaftaran sebelum memakai data asli.
 
 Password tidak dicatat di repo.
+
+Pembeli punya akun terpisah di tabel `customers`, lewat `/store/auth/login`. Akun itu tidak bisa membuka back office.
 
 ## Perintah berguna di VPS
 

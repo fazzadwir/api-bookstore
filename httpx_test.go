@@ -4,31 +4,28 @@ package main
 
 import (
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 )
 
-// Halaman docs tidak butuh database, jadi newMux(nil) cukup.
+// Halaman docs tidak butuh database, jadi newMux(nil, nil) cukup.
 func TestDocs(t *testing.T) {
 	rec := httptest.NewRecorder()
-	newMux(nil).ServeHTTP(rec, httptest.NewRequest("GET", "/docs", nil))
+	newMux(nil, nil).ServeHTTP(rec, httptest.NewRequest("GET", "/docs", nil))
 	if rec.Code != 200 || rec.Header().Get("Content-Type") != "text/html; charset=utf-8" {
 		t.Fatalf("GET /docs: status %d, type %q", rec.Code, rec.Header().Get("Content-Type"))
 	}
 
 	// Setiap endpoint harus ada di halaman docs. Tambah endpoint baru? Tambahkan juga di docs/index.html.
+	// Daftarnya dari openapi.json, yang isinya sudah dicocokkan dengan kode di swagger_test.go.
 	html := rec.Body.String()
-	for _, ep := range []string{
-		`method: "GET", path: "/health"`,
-		`method: "GET", path: "/books?`, `method: "GET", path: "/books/1"`, `method: "POST", path: "/books"`,
-		`method: "PUT", path: "/books/1"`, `method: "DELETE", path: "/books/1"`,
-		`method: "GET", path: "/customers?`, `method: "GET", path: "/customers/1"`, `method: "POST", path: "/customers"`,
-		`method: "PUT", path: "/customers/1"`, `method: "DELETE", path: "/customers/1"`,
-		`method: "GET", path: "/users?`, `method: "GET", path: "/users/1"`, `method: "POST", path: "/users"`,
-		`method: "PUT", path: "/users/1"`, `method: "DELETE", path: "/users/1"`,
-	} {
-		if !strings.Contains(html, ep) {
-			t.Errorf("endpoint %s belum ada di docs/index.html", ep)
+	params := strings.NewReplacer(`\{id\}`, `\d+`, `\{file\}`, `[^"?/]+`)
+	for route := range specRoutes(t) {
+		method, path, _ := strings.Cut(route, " ")
+		pattern := `method: "` + method + `", path: "` + params.Replace(regexp.QuoteMeta(path)) + `["?]`
+		if path != "/reset" && !regexp.MustCompile(pattern).MatchString(html) { // reset punya tombol sendiri
+			t.Errorf("endpoint %s belum ada di docs/index.html", route)
 		}
 	}
 }
